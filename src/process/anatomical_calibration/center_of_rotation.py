@@ -17,6 +17,7 @@ class CalibrationCenterOfRotation(AnatomicalCalibration):
     ):
         super().__init__(hands_cfg_path=hands_cfg_path)
 
+        self.frames_mapping = self.hands_cfg.get("frames_mapping", {})
         self.calibration_config = self.hands_cfg.get("calibration", {})
         self.epsilon = self.calibration_config.get("epsilon")
         self.joint_thickness = self.calibration_config.get("joint_thickness", {})
@@ -52,7 +53,7 @@ class CalibrationCenterOfRotation(AnatomicalCalibration):
     def _get_landmark_and_thickness(
         self, finger_data: Dict, finger: str, frame_name: str
     ) -> Tuple:
-        frame_mapping = {"proximal": "mcp", "intermediate": "pip", "distal": "dip"}
+        frame_mapping = self.frames_mapping
 
         if frame_name not in frame_mapping:
             raise ValueError(f"Unknown frame: {frame_name}")
@@ -105,7 +106,7 @@ class CalibrationCenterOfRotation(AnatomicalCalibration):
         finger_data: Dict,
         d_ref: np.ndarray,
     ):
-        frames = ["proximal", "intermediate", "distal"]
+        frames = self.frames_mapping
 
         # check if there is not enough configured
         # return the result about `None`

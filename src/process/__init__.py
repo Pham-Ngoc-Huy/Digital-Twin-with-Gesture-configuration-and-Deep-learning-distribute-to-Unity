@@ -1,5 +1,6 @@
 from .anatomical_calibration import (
     AnatomicalCalibration,
+    CalibrationAxisOfRotation,
     CalibrationCenterOfRotation,
 )
 from .base import Kinematics
@@ -12,4 +13,5 @@ __all__ = [
     "VirtualLocalFrame",
     "AnatomicalCalibration",
     "CalibrationCenterOfRotation",
+    "CalibrationAxisOfRotation",
 ]

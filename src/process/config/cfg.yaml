@@ -2,25 +2,36 @@ assets:
   handtasks:
     file_path: "src/assets/hand_landmarker.task"
 
+fingers_name:
+  - index
+  - middle
+  - ring
+  - pinky
+
+frames_mapping:
+  proximal: "mcp"
+  intermediate: "pip"
+  distal: "dip"
+
 calibration:
-  epsilon:
+  epsilon: 1e-8
   joint_thickness:
     index:
-      mcp:
-      pip:
-      dip:
+      mcp: 17.08
+      pip: 7.31
+      dip: 4.95
     middle:
-      mcp:
-      pip:
-      dip:
+      mcp: 17.08
+      pip: 7.31
+      dip: 4.95
     ring:
-      mcp:
-      pip:
-      dip:
+      mcp: 17.08
+      pip: 7.31
+      dip: 4.95
     pinky:
-      mcp:
-      pip:
-      dip:
+      mcp: 17.08
+      pip: 7.31
+      dip: 4.95
 
 handmotion:
   wrist:
