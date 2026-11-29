@@ -5,6 +5,7 @@ from src.pipeline import HandProcessor, PipeLineOneFrame
 
 CFG_PATH = "src/process/config/cfg.yaml"
 
+
 def valid_landmarks():
     points = np.zeros((21, 3), dtype=float)
 

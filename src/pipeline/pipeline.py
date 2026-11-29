@@ -3,12 +3,17 @@ import numpy as np
 
 from src.camera import HandMarker
 from src.process import (
+    CalibrationAxisOfRotation,
     CalibrationCenterOfRotation,
     VirtualLocalFrame,
     VirtualRootFrame,
 )
 
-from .fmt import print_calibrate_cor_tabulate, print_hand_kinematics
+from .fmt import (
+    print_calibrate_aor_tabulate,
+    print_calibrate_cor_tabulate,
+    print_hand_kinematics,
+)
 
 # Local frames are expressed in root-frame coordinates, where +Z is the
 # longitudinal direction of the hand (wrist -> middle MCP).
@@ -40,7 +45,10 @@ class HandProcessor:
     def __init__(self, hands_cfg_path: str):
         self.root_frame = VirtualRootFrame(hands_cfg_path=hands_cfg_path)
         self.local_frame = VirtualLocalFrame(hands_cfg_path=hands_cfg_path)
-        self.calibration = CalibrationCenterOfRotation(hands_cfg_path=hands_cfg_path)
+        self.calibration_cor = CalibrationCenterOfRotation(
+            hands_cfg_path=hands_cfg_path
+        )
+        self.calibration_aor = CalibrationAxisOfRotation(hands_cfg_path=hands_cfg_path)
 
     def process(self, world_landmarks):
         if world_landmarks is None or len(world_landmarks) == 0:
@@ -55,10 +63,11 @@ class HandProcessor:
             root_state=root_state,
         )
 
-        calibration_state = None
-        if self.calibration.is_configured:
-            calibration_state = {
-                finger: self.calibration.process(
+        calibration_cor_state = None
+
+        if self.calibration_cor.is_configured:
+            calibration_cor_state = {
+                finger: self.calibration_cor.process(
                     finger=finger,
                     finger_data=finger_data,
                     d_ref=ROOT_Z_AXIS,
@@ -66,10 +75,19 @@ class HandProcessor:
                 for finger, finger_data in local_state.items()
             }
 
+        calibration_aor_state = None
+
+        if self.calibration_aor.is_configured and calibration_cor_state is not None:
+            calibration_aor_state = self.calibration_aor.process(
+                cor_dict=calibration_cor_state,
+                hand_dict=local_state,
+            )
+
         return {
             "root": root_state,
             "local": local_state,
-            "calibration": calibration_state,
+            "calibration_cor": calibration_cor_state,
+            "calibration_aor": calibration_aor_state,
         }
 
 
@@ -92,8 +110,8 @@ class PipeLine:
         self.local_frames = [
             processor.local_frame for processor in self.hand_processors
         ]
-        self.calibrations = [
-            processor.calibration for processor in self.hand_processors
+        self.calibration_cors = [
+            processor.calibration_cor for processor in self.hand_processors
         ]
 
     def _extract_world_landmarks(self, result):
@@ -152,24 +170,27 @@ class PipeLine:
 
         print(f"root origin: {origin}")
         print(f"local frames: {len(state['local'])} fingers")
-
         print_hand_kinematics(hand_dict=state["local"], precision=4)
-        calibration = state["calibration"]
-        if calibration is None:
+
+        calibration_cor = state["calibration_cor"]
+        if calibration_cor is None:
             print("calibration skipped: > fill in [cfg.yaml] calibration values")
         else:
             valid = sum(
                 frame["is_valid"]
-                for finger in calibration.values()
+                for finger in calibration_cor.values()
                 for frame in finger.values()
             )
-            total = sum(len(finger) for finger in calibration.values())
+            total = sum(len(finger) for finger in calibration_cor.values())
 
             print("-" * 80)
 
-            print(f"[calibrated origins] {valid}/{total} joints valid")
+            print(f"[calibrated center-of-origins] {valid}/{total} joints valid")
+            print_calibrate_cor_tabulate(cor_dict=calibration_cor, precision=4)
 
-            print_calibrate_cor_tabulate(cor_dict=calibration, precision=4)
+        calibration_aor = state["calibration_aor"]
+        # print(f"[calibrated axis-of-origin]: {calibration_aor}")
+        print_calibrate_aor_tabulate(aor_dict=calibration_aor, precision=4)
 
     def close(self):
         self.hand_marker.close()
