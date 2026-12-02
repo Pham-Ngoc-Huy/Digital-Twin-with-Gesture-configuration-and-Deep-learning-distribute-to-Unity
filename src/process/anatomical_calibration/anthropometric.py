@@ -29,8 +29,12 @@ class AnthropometricModel(AnatomicalCalibration):
         self.fingers_name = self.hands_cfg.get("fingers_name")
 
         self.min_valid_fingers = self.hands_cfg.get("min_valid_fingers")
+
         self.min_segment_length = self.hands_cfg.get("min_segment_length", 1e-6)
         self.cluster_1d = self.hands_cfg.get("cluster_1d", {})
+
+        self.no_frames = self.cluster_1d.get("no_frames", 100)
+        self.cluster_tolerance = self.cluster_1d.get("cluster_tolerance", 0.01)
 
     def _is_valid_vector(self, vector: np.ndarray) -> bool:
         if vector is None:
@@ -140,18 +144,56 @@ class AnthropometricModel(AnatomicalCalibration):
             "reason": None,
         }
 
-    def _cluster_1d(self, measureable_values: list) -> list:
-        """
-        Cluster 1D values based on a distance threshold
-        and return the representative value for each cluster.
-        """
-
-        pass
-
-    def _estimate(self, measurements):
+    def _estimate(self, measurements: dict, finger_name: str, segment_name: str):
         """
         Aggregate repeated measurements to estimate fixed segment lengths
         """
+        measureable_values = measurements[finger_name][segment_name]
+
+        n_samples = len(measureable_values)
+
+        # validate measurements
+        if n_samples < self.no_frames:
+            return {
+                "is_valid": False,
+                "estimated_lengths": {},
+                "reason": f"insufficient frames: {n_samples} < {self.no_frames}",
+            }
+
+        for value in measureable_values:
+            if not self._is_valid_length(value):
+                return {
+                    "is_valid": False,
+                    "estimated_lengths": {},
+                    "reason": f"invalid length value: {value}",
+                }
+
+        sorted_values = sorted(measureable_values)
+
+        cluster_no = 1
+        result = {}
+
+        first_value = sorted_values[0]
+        result[cluster_no] = [first_value]
+
+        for i in range(1, len(sorted_values)):
+            current_value = sorted_values[i]
+
+            if current_value - first_value <= self.cluster_tolerance:
+                result[cluster_no].append(current_value)
+            else:
+                cluster_no += 1
+                result[cluster_no] = [current_value]
+                first_value = current_value
+
+        # find dominant cluster
+        dominant_cluster = max(result, key=lambda k: len(result[k]))
+
+        # check ambiguity
+
+        # calculate support ratio
+
+        # estimate meadian
 
         pass
 
