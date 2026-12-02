@@ -33,6 +33,13 @@ calibration:
       pip: 7.31
       dip: 4.95
 
+  min_valid_fingers: 3
+  min_segment_length: 1e-6
+
+  cluster_1d:
+    max_distance: 0.01
+    cluster_tolerance: 0.01
+
 handmotion:
   wrist:
     wrist:
