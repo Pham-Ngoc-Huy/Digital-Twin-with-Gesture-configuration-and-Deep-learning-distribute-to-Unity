@@ -35,6 +35,9 @@ class AnthropometricModel(AnatomicalCalibration):
 
         self.no_frames = self.cluster_1d.get("no_frames", 100)
         self.cluster_tolerance = self.cluster_1d.get("cluster_tolerance", 0.01)
+        self.min_support_ratio = self.hands_cfg.get("min_support_ratio", 0.5)
+        self.is_calibrated = False
+        self.anthropometric_parameters = None
 
     def _is_valid_vector(self, vector: np.ndarray) -> bool:
         if vector is None:
@@ -72,6 +75,11 @@ class AnthropometricModel(AnatomicalCalibration):
             return False
 
     def _is_valid_length(self, length: float) -> bool:
+        try:
+            length = float(length)
+        except (TypeError, ValueError):
+            return False
+
         return np.isfinite(length) and length > self.min_segment_length
 
     def _measured_frame(self, cor_dict: Dict, hand_dict: Dict) -> Dict:
@@ -144,9 +152,15 @@ class AnthropometricModel(AnatomicalCalibration):
             "reason": None,
         }
 
-    def _estimate(self, measurements: dict, finger_name: str, segment_name: str):
+    def _estimate(
+        self, measurements: dict, finger_name: str, segment_name: str
+    ) -> dict:
         """
         Aggregate repeated measurements to estimate fixed segment lengths
+        requirement:
+            - make sure that the number of frames is sufficient
+            For example:
+                each segment length is measured across 100 frames, and the estimated length is the median of the measurements.
         """
         measureable_values = measurements[finger_name][segment_name]
 
@@ -186,22 +200,86 @@ class AnthropometricModel(AnatomicalCalibration):
                 result[cluster_no] = [current_value]
                 first_value = current_value
 
-        # find dominant cluster
-        dominant_cluster = max(result, key=lambda k: len(result[k]))
-
         # check ambiguity
+        cluster_sizes = [len(cluster) for cluster in result.values()]
+
+        dominant_clusters = [
+            cluster for cluster in result.values() if len(cluster) == max(cluster_sizes)
+        ]
+
+        if len(dominant_clusters) > 1:
+            return {
+                "is_valid": False,
+                "estimated_lengths": {},
+                "reason": "ambiguous clustering",
+            }
+
+        dominant_cluster = dominant_clusters[0]
 
         # calculate support ratio
+        data_support_ratio = len(dominant_cluster) / n_samples
 
-        # estimate meadian
+        if data_support_ratio < self.min_support_ratio:
+            return {
+                "is_valid": False,
+                "estimated_lengths": {},
+                "reason": f"insufficient support ratio: {data_support_ratio:.2f} < {self.min_support_ratio:.2f}",
+            }
 
-        pass
+        # estimate median
+        estimated_length = np.median(dominant_cluster)
 
-    def _calibrate(self, calibration_data):
+        return {
+            "is_valid": True,
+            "estimated_lengths": {
+                "length": estimated_length,
+                "support_ratio": data_support_ratio,
+            },
+            "reason": None,
+        }
+
+    def _calibrate(self, frame_output: dict) -> dict:
         """
         Run measurement and estimation accross calibration poses
         """
-        pass
+        measurements = {}
+
+        cor_dict = frame_output["calibration_cor"]
+        hand_dict = frame_output["local"]
+
+        for finger_name in self.fingers_name:
+            if finger_name not in cor_dict or finger_name not in hand_dict:
+                continue
+
+            frame_measurement = self._measured_frame(
+                cor_dict=cor_dict,
+                hand_dict=hand_dict,
+            )
+
+            if not frame_measurement["is_valid"]:
+                continue
+
+            frame_measurements = frame_measurement["measurements"]
+
+            if finger_name not in measurements:
+                measurements[finger_name] = {
+                    "proximal": [],
+                    "intermediate": [],
+                    "distal": [],
+                }
+
+            measurements[finger_name]["proximal"].append(
+                frame_measurements[finger_name]["proximal"]
+            )
+            measurements[finger_name]["intermediate"].append(
+                frame_measurements[finger_name]["intermediate"]
+            )
+            measurements[finger_name]["distal"].append(
+                frame_measurements[finger_name]["distal"]
+            )
+        return {
+            "measurements": measurements,
+        }
 
     def process(self, calibration_data):
         pass

@@ -35,6 +35,7 @@ calibration:
 
   min_valid_fingers: 3
   min_segment_length: 1e-6
+  min_support_ratio: 0.6
 
   cluster_1d:
     no_frames: 100
