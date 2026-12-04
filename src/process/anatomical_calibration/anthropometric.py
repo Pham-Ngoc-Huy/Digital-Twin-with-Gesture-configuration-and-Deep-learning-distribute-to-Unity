@@ -238,48 +238,86 @@ class AnthropometricModel(AnatomicalCalibration):
             "reason": None,
         }
 
-    def _calibrate(self, frame_output: dict) -> dict:
+    def _calibrate(self, frame_output: dict, measurements: dict) -> dict:
         """
         Run measurement and estimation accross calibration poses
         """
-        measurements = {}
 
         cor_dict = frame_output["calibration_cor"]
         hand_dict = frame_output["local"]
 
-        for finger_name in self.fingers_name:
-            if finger_name not in cor_dict or finger_name not in hand_dict:
-                continue
+        frame_measurement = self._measured_frame(
+            cor_dict=cor_dict,
+            hand_dict=hand_dict,
+        )
 
-            frame_measurement = self._measured_frame(
-                cor_dict=cor_dict,
-                hand_dict=hand_dict,
-            )
+        if not frame_measurement["is_valid"]:
+            return measurements
 
-            if not frame_measurement["is_valid"]:
-                continue
+        frame_measurements = frame_measurement["measurements"]
 
-            frame_measurements = frame_measurement["measurements"]
+        for finger_name, segments in frame_measurements.items():
+            for segment_name, length in segments.items():
+                measurements[finger_name][segment_name].append(length)
 
-            if finger_name not in measurements:
-                measurements[finger_name] = {
-                    "proximal": [],
-                    "intermediate": [],
-                    "distal": [],
-                }
+        return measurements
 
-            measurements[finger_name]["proximal"].append(
-                frame_measurements[finger_name]["proximal"]
-            )
-            measurements[finger_name]["intermediate"].append(
-                frame_measurements[finger_name]["intermediate"]
-            )
-            measurements[finger_name]["distal"].append(
-                frame_measurements[finger_name]["distal"]
-            )
-        return {
-            "measurements": measurements,
+    def process(self, calibration_data: list) -> dict:
+        if self.is_calibrated:
+            return {
+                "is_calibrated": self.is_calibrated,
+                "anthropometric_parameters": self.anthropometric_parameters,
+                "reason": None,
+            }
+
+        measurements = {
+            finger: {
+                "proximal": [],
+                "intermediate": [],
+                "distal": [],
+            }
+            for finger in self.fingers_name
         }
 
-    def process(self, calibration_data):
-        pass
+        # calibrated before calculating
+        for frame_output in calibration_data:
+            measurements = self._calibrate(
+                frame_output=frame_output,
+                measurements=measurements,
+            )
+
+        #
+        estimated_parameters = {}
+
+        for finger_name in self.fingers_name:
+            estimated_parameters[finger_name] = {}
+
+            for segment_name in ["proximal", "intermediate", "distal"]:
+                estimation_result = self._estimate(
+                    measurements=measurements,
+                    finger_name=finger_name,
+                    segment_name=segment_name,
+                )
+
+                if not estimation_result["is_valid"]:
+                    return {
+                        "is_calibrated": False,
+                        "anthropometric_parameters": None,
+                        "reason": (
+                            f"Estimation failed for "
+                            f"{finger_name}/{segment_name}: "
+                            f"{estimation_result['reason']}"
+                        ),
+                    }
+
+                estimated_parameters[finger_name][segment_name] = estimation_result[
+                    "estimated_lengths"
+                ]["length"]
+
+        self.is_calibrated = True
+        self.anthropometric_parameters = estimated_parameters
+        return {
+            "is_calibrated": self.is_calibrated,
+            "anthropometric_parameters": self.anthropometric_parameters,
+            "reason": None,
+        }
