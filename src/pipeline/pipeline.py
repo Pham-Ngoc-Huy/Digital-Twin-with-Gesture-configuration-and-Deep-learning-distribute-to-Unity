@@ -3,6 +3,7 @@ import cv2
 from src.camera import HandMarker
 
 from .fmt import (
+    print_calibrate_anthropometric_tabulate,
     print_calibrate_aor_tabulate,
     print_calibrate_cor_tabulate,
     print_hand_kinematics,
@@ -30,18 +31,21 @@ class PipeLine:
             processor.local_frame for processor in self.hand_processors
         ]
 
-        self.calibration_data = []
+        self.calibration_anthropometric_data = []
 
-        self.calibration_status = "collecting"
+        self.calibration_anthropometric_status = "collecting"
 
-        self.next_calibration_attempt = self.hand_processors[
+        self.next_calibration_anthropometric_attempt = self.hand_processors[
             0
-        ].calibration.next_calibration_attempt
-        self.max_calibration_frames = self.hand_processors[
+        ].calibration.next_calibration_anthropometric_attempt
+
+        self.max_calibration_anthropometric_frames = self.hand_processors[
             0
-        ].calibration.max_calibration_attempt
+        ].calibration.max_calibration_anthropometric_attempt
 
         self.anthropometric_parameters = None
+
+        self.anthropometric_full_results = None
 
     def _extract_world_landmarks(self, result):
         if result is None:
@@ -55,8 +59,19 @@ class PipeLine:
         self._last_ts = ts
         return True
 
-    def _collect_calibration_data(self, state):
-        if self.calibration_status != "collecting":
+    def _collect_calibration_anthropometric_data(self, state):
+        """
+        this function helps to collect enough `frames`
+        condition:
+            if number_of_frame `collected` >= max calibration frames:
+                break
+
+            if status of calibrarion anthropometric != collecting:
+                break
+
+            else: continue to collect and append to calibration
+        """
+        if self.calibration_anthropometric_status != "collecting":
             return
 
         if state is None:
@@ -65,49 +80,52 @@ class PipeLine:
         if state["calibration_cor"] is None:
             return
 
-        if len(self.calibration_data) >= self.max_calibration_frames:
+        if (
+            len(self.calibration_anthropometric_data)
+            >= self.max_calibration_anthropometric_frames
+        ):
             return
 
-        self.calibration_data.append(state)
+        self.calibration_anthropometric_data.append(state)
 
     def _attempt_anthropometric_calibration(self):
-        if self.calibration_status != "collecting":
+        if self.calibration_anthropometric_status != "collecting":
             return
 
-        collected_frames = len(self.calibration_data)
+        collected_frames = len(self.calibration_anthropometric_data)
 
-        if collected_frames < self.next_calibration_attempt:
+        if collected_frames < self.next_calibration_anthropometric_attempt:
             return
 
-        calibration_result = self.hand_processors[0].calibration.process_anthropometric(
-            calibration_data=self.calibration_data
+        calibration_anthropometric_result = self.hand_processors[
+            0
+        ].calibration.process_anthropometric(
+            calibration_data=self.calibration_anthropometric_data
         )
 
-        print("\n=== ANTHROPOMETRIC CALIBRATION ===")
+        if calibration_anthropometric_result["is_calibrated"]:
+            self.calibration_anthropometric_status = "success"
 
-        if calibration_result["is_calibrated"]:
-            self.calibration_status = "calibrated"
-
-            self.anthropometric_parameters = calibration_result[
+            self.anthropometric_parameters = calibration_anthropometric_result[
                 "anthropometric_parameters"
             ]
 
-            print("Calibration successful!")
-            print(self.anthropometric_parameters)
+            self.anthropometric_full_results = calibration_anthropometric_result
 
             return
 
-        print("Calibration failed:")
-        print(calibration_result["reason"])
-
-        if self.next_calibration_attempt >= self.max_calibration_frames:
-            self.calibration_status = "failed"
+        if (
+            self.next_calibration_anthropometric_attempt
+            >= self.max_calibration_anthropometric_frames
+        ):
+            self.calibration_anthropometric_status = "failed"
             print("Maximum calibration attempts reached.")
 
         else:
-            self.next_calibration_attempt += 100
-
-            print(f"Next calibration attempt: {self.next_calibration_attempt} frames")
+            self.next_calibration_anthropometric_attempt += 100
+            print(
+                f"Next calibration attempt: {self.next_calibration_anthropometric_attempt} frames"
+            )
 
     def process_frame(self, result):
         hands = self._extract_world_landmarks(result)
@@ -133,9 +151,17 @@ class PipeLine:
                     states = self.process_frame(result)
                     state = states[0]
 
-                    self._collect_calibration_data(state=state)
+                    self._collect_calibration_anthropometric_data(state=state)
 
                     self._attempt_anthropometric_calibration()
+
+                    if (
+                        state is not None
+                        and self.calibration_anthropometric_status == "success"
+                    ):
+                        state["calibration_anthropometric"] = (
+                            self.anthropometric_full_results
+                        )
 
                     print("-" * 80)
                     self._log(result, states)
@@ -181,6 +207,10 @@ class PipeLine:
 
         calibration_aor = state["calibration_aor"]
         print_calibrate_aor_tabulate(aor_dict=calibration_aor, precision=4)
+
+        print_calibrate_anthropometric_tabulate(
+            anthropometric_output=state["calibration_anthropometric"], precision=4
+        )
 
     def close(self):
         self.hand_marker.close()

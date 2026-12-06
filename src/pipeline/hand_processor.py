@@ -56,4 +56,5 @@ class HandProcessor:
             "local": local_state,
             "calibration_cor": calibration_cor_state,
             "calibration_aor": calibration_aor_state,
+            "calibration_anthropometric": None,
         }

@@ -73,9 +73,9 @@ class CalibrationCenterOfRotation(AnatomicalCalibration):
         joint_thickness: float,
         d_ref: np.ndarray,
     ):
-        z_axis_local = local_rotation[:, 2]
+        y_axis_local = local_rotation[:, 1]
 
-        s = np.dot(a=z_axis_local, b=d_ref)
+        s = np.dot(a=y_axis_local, b=d_ref)
 
         if s > self.epsilon:
             sign = 1.0
@@ -89,7 +89,7 @@ class CalibrationCenterOfRotation(AnatomicalCalibration):
                 "is_valid": False,
             }
 
-        offset_vector = sign * (joint_thickness / 2.0) * z_axis_local
+        offset_vector = sign * (joint_thickness / 2.0) * y_axis_local
 
         anatomical_origin = landmark + offset_vector
 
