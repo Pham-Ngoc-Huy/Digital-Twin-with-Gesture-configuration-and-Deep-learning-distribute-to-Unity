@@ -15,23 +15,24 @@ frames_mapping:
 
 calibration:
   epsilon: 1e-8
+  # unit: mili-meters -> meters
   joint_thickness:
     index:
-      mcp: 17.08
-      pip: 7.31
-      dip: 4.95
+      mcp: 0.01708
+      pip: 0.00731
+      dip: 0.00495
     middle:
-      mcp: 17.08
-      pip: 7.31
-      dip: 4.95
+      mcp: 0.01708
+      pip: 0.00731
+      dip: 0.00495
     ring:
-      mcp: 17.08
-      pip: 7.31
-      dip: 4.95
+      mcp: 0.01708
+      pip: 0.00731
+      dip: 0.00495
     pinky:
-      mcp: 17.08
-      pip: 7.31
-      dip: 4.95
+      mcp: 0.01708
+      pip: 0.00731
+      dip: 0.00495
 
   min_valid_fingers: 3
   min_segment_length: 1e-6
@@ -41,6 +42,9 @@ calibration:
     no_frames: 100
     max_distance: 0.01
     cluster_tolerance: 0.01
+
+  next_calibration_attempt: 100
+  max_calibration_attempt: 100
 
 handmotion:
   wrist:
