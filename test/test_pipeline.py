@@ -5,7 +5,7 @@ import pytest
 from omegaconf import OmegaConf
 
 from src.pipeline import HandProcessor, PipeLineOneFrame
-from src.pipeline.pipeline import landmarks_to_array
+from src.pipeline.hand_processor import landmarks_to_array
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CFG_PATH = REPO_ROOT / "src/process/config/cfg.yaml"
@@ -90,8 +90,8 @@ def test_calibration_is_skipped_when_values_are_missing(
 ):
     processor = HandProcessor(hands_cfg_path=unconfigured_cfg_path)
 
-    assert not processor.calibration_cor.is_configured
-    assert not processor.calibration_aor.is_configured
+    assert not processor.calibration.calibration_cor.is_configured
+    assert not processor.calibration.calibration_aor.is_configured
 
     state = processor.process(valid_landmarks)
 
