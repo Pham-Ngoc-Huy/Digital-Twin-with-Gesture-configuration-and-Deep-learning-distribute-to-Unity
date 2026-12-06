@@ -28,14 +28,16 @@ class AnthropometricModel(AnatomicalCalibration):
         self.frames_mapping = self.hands_cfg.get("frames_mapping", {})
         self.fingers_name = self.hands_cfg.get("fingers_name")
 
-        self.min_valid_fingers = self.hands_cfg.get("min_valid_fingers")
+        self.calibration_cfg = self.hands_cfg["calibration"]
+        self.min_valid_fingers = self.calibration_cfg.get("min_valid_fingers")
 
-        self.min_segment_length = self.hands_cfg.get("min_segment_length", 1e-6)
-        self.cluster_1d = self.hands_cfg.get("cluster_1d", {})
+        self.min_segment_length = self.calibration_cfg.get("min_segment_length", 1e-6)
+        self.min_support_ratio = self.calibration_cfg.get("min_support_ratio", 0.5)
 
+        self.cluster_1d = self.calibration_cfg.get("cluster_1d", {})
         self.no_frames = self.cluster_1d.get("no_frames", 100)
         self.cluster_tolerance = self.cluster_1d.get("cluster_tolerance", 0.01)
-        self.min_support_ratio = self.hands_cfg.get("min_support_ratio", 0.5)
+
         self.is_calibrated = False
         self.anthropometric_parameters = None
 
@@ -286,13 +288,12 @@ class AnthropometricModel(AnatomicalCalibration):
                 measurements=measurements,
             )
 
-        #
+        # estimated-parameters -> length segmentation [after 100 frames]
         estimated_parameters = {}
 
-        for finger_name in self.fingers_name:
+        for finger_name, segments in measurements.items():
             estimated_parameters[finger_name] = {}
-
-            for segment_name in ["proximal", "intermediate", "distal"]:
+            for segment_name in segments:
                 estimation_result = self._estimate(
                     measurements=measurements,
                     finger_name=finger_name,

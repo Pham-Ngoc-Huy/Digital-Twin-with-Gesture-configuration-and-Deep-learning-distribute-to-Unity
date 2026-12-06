@@ -1,94 +1,13 @@
 import cv2
-import numpy as np
 
 from src.camera import HandMarker
-from src.process import (
-    CalibrationAxisOfRotation,
-    CalibrationCenterOfRotation,
-    VirtualLocalFrame,
-    VirtualRootFrame,
-)
 
 from .fmt import (
     print_calibrate_aor_tabulate,
     print_calibrate_cor_tabulate,
     print_hand_kinematics,
 )
-
-# Local frames are expressed in root-frame coordinates, where +Z is the
-# longitudinal direction of the hand (wrist -> middle MCP).
-ROOT_Z_AXIS = np.array([0.0, 0.0, 1.0], dtype=np.float64)
-
-
-def landmarks_to_array(world_landmarks) -> np.ndarray:
-    """Convert MediaPipe landmarks (or a (21, 3) array) into a float array."""
-    points = np.asarray(
-        [
-            [landmark.x, landmark.y, landmark.z] if hasattr(landmark, "x") else landmark
-            for landmark in world_landmarks
-        ],
-        dtype=np.float64,
-    )
-
-    if points.shape != (21, 3):
-        raise ValueError(f"Expected 21 landmarks of shape (21, 3), got {points.shape}")
-
-    if not np.isfinite(points).all():
-        raise ValueError("Landmarks contain NaN or Inf values")
-
-    return points
-
-
-class HandProcessor:
-    """Root frame -> virtual local frames -> center-of-rotation calibration."""
-
-    def __init__(self, hands_cfg_path: str):
-        self.root_frame = VirtualRootFrame(hands_cfg_path=hands_cfg_path)
-        self.local_frame = VirtualLocalFrame(hands_cfg_path=hands_cfg_path)
-        self.calibration_cor = CalibrationCenterOfRotation(
-            hands_cfg_path=hands_cfg_path
-        )
-        self.calibration_aor = CalibrationAxisOfRotation(hands_cfg_path=hands_cfg_path)
-
-    def process(self, world_landmarks):
-        if world_landmarks is None or len(world_landmarks) == 0:
-            return None
-
-        root_state = self.root_frame.process(world_landmarks=world_landmarks)
-        if root_state is None:
-            return None
-
-        local_state = self.local_frame.process(
-            world_points=landmarks_to_array(world_landmarks),
-            root_state=root_state,
-        )
-
-        calibration_cor_state = None
-
-        if self.calibration_cor.is_configured:
-            calibration_cor_state = {
-                finger: self.calibration_cor.process(
-                    finger=finger,
-                    finger_data=finger_data,
-                    d_ref=ROOT_Z_AXIS,
-                )
-                for finger, finger_data in local_state.items()
-            }
-
-        calibration_aor_state = None
-
-        if self.calibration_aor.is_configured and calibration_cor_state is not None:
-            calibration_aor_state = self.calibration_aor.process(
-                cor_dict=calibration_cor_state,
-                hand_dict=local_state,
-            )
-
-        return {
-            "root": root_state,
-            "local": local_state,
-            "calibration_cor": calibration_cor_state,
-            "calibration_aor": calibration_aor_state,
-        }
+from .hand_processor import HandProcessor
 
 
 class PipeLine:
@@ -110,21 +29,24 @@ class PipeLine:
         self.local_frames = [
             processor.local_frame for processor in self.hand_processors
         ]
-        self.calibration_cors = [
-            processor.calibration_cor for processor in self.hand_processors
-        ]
+
+        self.calibration_data = []
+
+        self.calibration_status = "collecting"
+
+        self.next_calibration_attempt = self.hand_processors[
+            0
+        ].calibration.next_calibration_attempt
+        self.max_calibration_frames = self.hand_processors[
+            0
+        ].calibration.max_calibration_attempt
+
+        self.anthropometric_parameters = None
 
     def _extract_world_landmarks(self, result):
         if result is None:
             return []
         return result.hand_world_landmarks or []
-
-    def process_frame(self, result):
-        hands = self._extract_world_landmarks(result)
-        return [
-            processor.process(hands[i] if i < len(hands) else None)
-            for i, processor in enumerate(self.hand_processors)
-        ]
 
     def _is_new_result(self) -> bool:
         ts = self.hand_marker.latest_timestamp_ms
@@ -133,10 +55,73 @@ class PipeLine:
         self._last_ts = ts
         return True
 
+    def _collect_calibration_data(self, state):
+        if self.calibration_status != "collecting":
+            return
+
+        if state is None:
+            return
+
+        if state["calibration_cor"] is None:
+            return
+
+        if len(self.calibration_data) >= self.max_calibration_frames:
+            return
+
+        self.calibration_data.append(state)
+
+    def _attempt_anthropometric_calibration(self):
+        if self.calibration_status != "collecting":
+            return
+
+        collected_frames = len(self.calibration_data)
+
+        if collected_frames < self.next_calibration_attempt:
+            return
+
+        calibration_result = self.hand_processors[0].calibration.process_anthropometric(
+            calibration_data=self.calibration_data
+        )
+
+        print("\n=== ANTHROPOMETRIC CALIBRATION ===")
+
+        if calibration_result["is_calibrated"]:
+            self.calibration_status = "calibrated"
+
+            self.anthropometric_parameters = calibration_result[
+                "anthropometric_parameters"
+            ]
+
+            print("Calibration successful!")
+            print(self.anthropometric_parameters)
+
+            return
+
+        print("Calibration failed:")
+        print(calibration_result["reason"])
+
+        if self.next_calibration_attempt >= self.max_calibration_frames:
+            self.calibration_status = "failed"
+            print("Maximum calibration attempts reached.")
+
+        else:
+            self.next_calibration_attempt += 100
+
+            print(f"Next calibration attempt: {self.next_calibration_attempt} frames")
+
+    def process_frame(self, result):
+        hands = self._extract_world_landmarks(result)
+        return [
+            processor.process(hands[i] if i < len(hands) else None)
+            for i, processor in enumerate(self.hand_processors)
+        ]
+
     def run(self):
         cv2.namedWindow(self.window_name, cv2.WINDOW_NORMAL)
+
         try:
             frame_number = 0
+
             for frame, result in self.hand_marker.stream():
                 if frame is None:
                     continue
@@ -146,6 +131,12 @@ class PipeLine:
                     print(f"Frame-number: {frame_number}")
 
                     states = self.process_frame(result)
+                    state = states[0]
+
+                    self._collect_calibration_data(state=state)
+
+                    self._attempt_anthropometric_calibration()
+
                     print("-" * 80)
                     self._log(result, states)
 
@@ -189,7 +180,6 @@ class PipeLine:
             print_calibrate_cor_tabulate(cor_dict=calibration_cor, precision=4)
 
         calibration_aor = state["calibration_aor"]
-        # print(f"[calibrated axis-of-origin]: {calibration_aor}")
         print_calibrate_aor_tabulate(aor_dict=calibration_aor, precision=4)
 
     def close(self):
