@@ -20,12 +20,12 @@ class CalibrationPipeline(AnatomicalCalibration):
 
         self.anthropometric_models = AnthropometricModel(hands_cfg_path=hands_cfg_path)
 
-        self.next_calibration_attempt = self.hands_cfg["calibration"].get(
-            "next_calibration_attempt", 100
-        )
+        self.next_calibration_anthropometric_attempt = self.hands_cfg[
+            "calibration"
+        ].get("next_calibration_anthropometric_attempt", 100)
 
-        self.max_calibration_attempt = self.hands_cfg["calibration"].get(
-            "max_calibration_attempt", 300
+        self.max_calibration_anthropometric_attempt = self.hands_cfg["calibration"].get(
+            "max_calibration_anthropometric_attempt", 300
         )
 
     def process(
