@@ -2,8 +2,8 @@ import numpy as np
 
 from src.process import CalibrationPipeline, VirtualLocalFrame, VirtualRootFrame
 
-# Local frames are expressed in root-frame coordinates, where +Z is the
-# longitudinal direction of the hand (wrist -> middle MCP).
+# Local frames are expressed in root-frame coordinates,
+# where +Z is the longitudinal direction of the hand (wrist -> middle MCP).
 ROOT_Z_AXIS = np.array([0.0, 0.0, 1.0], dtype=np.float64)
 
 

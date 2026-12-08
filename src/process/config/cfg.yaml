@@ -13,6 +13,18 @@ frames_mapping:
   intermediate: "pip"
   distal: "dip"
 
+angles_computation:
+  dimension:
+    flexion_extension:
+      - mcp
+      - pip
+      - dip
+    abduction_adduction:
+      - mcp
+
+constraints:
+  geometrical_constraints:
+
 calibration:
   epsilon: 1e-8
   # unit: mili-meters -> meters
