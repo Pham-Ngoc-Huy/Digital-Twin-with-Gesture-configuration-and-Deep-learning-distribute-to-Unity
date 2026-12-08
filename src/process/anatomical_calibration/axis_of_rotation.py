@@ -184,22 +184,45 @@ class CalibrationAxisOfRotation(AnatomicalCalibration):
                 )
 
                 if not is_cor or not is_local_frames:
-                    aor_results[finger_name][joint_name] = {
+                    invalid_axis = {
                         "axis_points": None,
                         "origin": None,
                         "direction": None,
                         "lambda_values": None,
                         "is_valid": False,
                     }
+                    if joint_name == "mcp":
+                        aor_results[finger_name][joint_name] = {
+                            "flexion_extension": invalid_axis.copy(),
+                            "abduction_adduction": invalid_axis.copy(),
+                        }
+                    else:
+                        aor_results[finger_name][joint_name] = {
+                            "flexion_extension": invalid_axis,
+                        }
 
                     continue
 
                 origin = cor_dict[finger_name][frame_name]["origin"]
 
-                direction = hand_dict[finger_name]["local_frames"][frame_name]["x_axis"]
+                local_frame = hand_dict[finger_name]["local_frames"][frame_name]
 
-                aor_results[finger_name][joint_name] = self._compute_axis(
-                    origin=origin, direction=direction
+                fe_axis = self._compute_axis(
+                    origin=origin, direction=local_frame["x_axis"]
                 )
+
+                if joint_name == "mcp":
+                    aa_axis = self._compute_axis(
+                        origin=origin, direction=local_frame["y_axis"]
+                    )
+
+                    aor_results[finger_name][joint_name] = {
+                        "flexion_extension": fe_axis,
+                        "abduction_adduction": aa_axis,
+                    }
+                else:
+                    aor_results[finger_name][joint_name] = {
+                        "flexion_extension": fe_axis
+                    }
 
         return aor_results
