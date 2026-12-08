@@ -72,7 +72,13 @@ def assert_rotation_matrix(matrix):
 def test_hand_processor_builds_root_and_local_frames(valid_landmarks):
     state = HandProcessor(hands_cfg_path=str(CFG_PATH)).process(valid_landmarks)
 
-    assert set(state) == {"root", "local", "calibration_cor", "calibration_aor"}
+    assert set(state) == {
+        "root",
+        "local",
+        "calibration_cor",
+        "calibration_aor",
+        "calibration_anthropometric",
+    }
 
     assert np.asarray(state["root"]["origin"]).shape == (3,)
     assert_rotation_matrix(state["root"]["rotation_matrix"])
@@ -107,50 +113,92 @@ def test_center_of_rotation_uses_configured_thickness(valid_landmarks):
     assert set(calibrated) == set(FINGERS)
     local = state["local"]
 
+    valid_count = 0
     for finger in FINGERS:
         assert set(calibrated[finger]) == set(FRAMES)
         for frame_name, joint_name in zip(FRAMES, JOINTS):
             frame = calibrated[finger][frame_name]
-            assert frame["is_valid"]
-
             landmark = local[finger]["points"][joint_name]
-            offset = np.asarray(frame["offset_vector"])
             thickness = cfg.calibration.joint_thickness[finger][joint_name]
+            y_axis = np.asarray(
+                local[finger]["local_frames"][frame_name]["y_axis"], dtype=np.float64
+            )
 
+            if not frame["is_valid"]:
+                assert frame["origin"] is None
+                assert frame["offset_vector"] is None
+                assert frame["sign"] is None
+                continue
+
+            valid_count += 1
+            offset = np.asarray(frame["offset_vector"])
             assert offset.shape == (3,)
             assert np.asarray(frame["origin"]).shape == (3,)
             assert frame["sign"] in (-1.0, 1.0)
             assert np.linalg.norm(offset) == pytest.approx(thickness / 2.0)
             assert np.allclose(frame["origin"], landmark + offset)
+            # Offset is applied along the local y-axis.
+            assert np.allclose(offset, frame["sign"] * (thickness / 2.0) * y_axis)
+
+    assert valid_count > 0
 
 
-def test_axis_of_rotation_is_derived_from_cor_and_local_x(valid_landmarks):
+def test_axis_of_rotation_is_derived_from_cor_and_local_axes(valid_landmarks):
     state = HandProcessor(hands_cfg_path=str(CFG_PATH)).process(valid_landmarks)
 
     calibrated_aor = state["calibration_aor"]
     calibrated_cor = state["calibration_cor"]
     assert set(calibrated_aor) == set(FINGERS)
 
+    valid_count = 0
     for finger in FINGERS:
         assert set(calibrated_aor[finger]) == set(JOINTS)
         for frame_name, joint_name in zip(FRAMES, JOINTS):
-            axis = calibrated_aor[finger][joint_name]
-            assert axis["is_valid"]
+            joint_axes = calibrated_aor[finger][joint_name]
+            cor_frame = calibrated_cor[finger][frame_name]
+            local_frame = state["local"][finger]["local_frames"][frame_name]
 
-            origin = np.asarray(axis["origin"])
-            direction = np.asarray(axis["direction"])
-            points = np.asarray(axis["axis_points"])
-            lambdas = np.asarray(axis["lambda_values"])
+            expected_dofs = (
+                {"flexion_extension", "abduction_adduction"}
+                if joint_name == "mcp"
+                else {"flexion_extension"}
+            )
+            assert set(joint_axes) == expected_dofs
 
-            assert origin.shape == direction.shape == (3,)
-            assert points.shape == (3, 3)
-            assert np.allclose(lambdas, [-1.0, 0.0, 1.0])
-            assert np.isclose(np.linalg.norm(direction), 1.0)
-            assert np.allclose(origin, calibrated_cor[finger][frame_name]["origin"])
+            axis_by_dof = {
+                "flexion_extension": local_frame["x_axis"],
+                "abduction_adduction": local_frame["y_axis"],
+            }
 
-            local_x = state["local"][finger]["local_frames"][frame_name]["x_axis"]
-            assert np.allclose(direction, local_x / np.linalg.norm(local_x))
-            assert np.allclose(points, origin + lambdas[:, None] * direction)
+            for dof_name, expected_axis in axis_by_dof.items():
+                if dof_name not in joint_axes:
+                    continue
+
+                axis = joint_axes[dof_name]
+
+                if not cor_frame["is_valid"]:
+                    assert not axis["is_valid"]
+                    continue
+
+                assert axis["is_valid"]
+                valid_count += 1
+
+                origin = np.asarray(axis["origin"])
+                direction = np.asarray(axis["direction"])
+                points = np.asarray(axis["axis_points"])
+                lambdas = np.asarray(axis["lambda_values"])
+
+                assert origin.shape == direction.shape == (3,)
+                assert points.shape == (3, 3)
+                assert np.allclose(lambdas, [-1.0, 0.0, 1.0])
+                assert np.isclose(np.linalg.norm(direction), 1.0)
+                assert np.allclose(origin, cor_frame["origin"])
+
+                expected = np.asarray(expected_axis, dtype=np.float64)
+                assert np.allclose(direction, expected / np.linalg.norm(expected))
+                assert np.allclose(points, origin + lambdas[:, None] * direction)
+
+    assert valid_count > 0
 
 
 @pytest.mark.parametrize(
@@ -199,7 +247,13 @@ def test_one_frame_pipeline_accepts_array_and_npy_path(tmp_path, valid_landmarks
     state_from_file = pipeline.run(landmark_path)
 
     for state in (state_from_array, state_from_file):
-        assert set(state) == {"root", "local", "calibration_cor", "calibration_aor"}
+        assert set(state) == {
+            "root",
+            "local",
+            "calibration_cor",
+            "calibration_aor",
+            "calibration_anthropometric",
+        }
         assert state["root"] is not None
         assert state["calibration_cor"] is not None
         assert state["calibration_aor"] is not None
