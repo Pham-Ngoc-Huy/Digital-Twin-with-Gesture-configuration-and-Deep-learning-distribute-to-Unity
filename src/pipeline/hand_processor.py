@@ -1,10 +1,22 @@
 import numpy as np
 
-from src.process import CalibrationPipeline, VirtualLocalFrame, VirtualRootFrame
+from src.process import (
+    AnglesComputation,
+    CalibrationPipeline,
+    ForwardKinematics,
+    FunctionalConstraints,
+    GeometricalConstraints,
+    OcclusionRecovery,
+    VirtualLocalFrame,
+    VirtualRootFrame,
+)
 
 # Local frames are expressed in root-frame coordinates,
 # where +Z is the longitudinal direction of the hand (wrist -> middle MCP).
-ROOT_Z_AXIS = np.array([0.0, 0.0, 1.0], dtype=np.float64)
+# ROOT_Z_AXIS = np.array([0.0, 0.0, 1.0], dtype=np
+
+#
+ROOT_PALMAR_AXIS = np.array([0.0, -1.0, 0.0], dtype=np.float64)
 
 
 def landmarks_to_array(world_landmarks) -> np.ndarray:
@@ -33,8 +45,17 @@ class HandProcessor:
         self.root_frame = VirtualRootFrame(hands_cfg_path=hands_cfg_path)
         self.local_frame = VirtualLocalFrame(hands_cfg_path=hands_cfg_path)
         self.calibration = CalibrationPipeline(hands_cfg_path=hands_cfg_path)
+        self.angles_computation = AnglesComputation(hands_cfg_path=hands_cfg_path)
+        self.geo_constraints = GeometricalConstraints(hands_cfg_path=hands_cfg_path)
+        self.func_constraints = FunctionalConstraints(hands_cfg_path=hands_cfg_path)
+        self.occlusion_recovery = OcclusionRecovery(
+            hands_cfg_path=hands_cfg_path,
+            geo_constraints=self.geo_constraints,
+            func_constraints=self.func_constraints,
+        )
+        self.forward_kinematics = ForwardKinematics(hands_cfg_path=hands_cfg_path)
 
-    def process(self, world_landmarks):
+    def process(self, world_landmarks, anthropometric_params: dict | None = None):
         if world_landmarks is None or len(world_landmarks) == 0:
             return None
 
@@ -48,13 +69,38 @@ class HandProcessor:
         )
 
         calibration_cor_state, calibration_aor_state = self.calibration.process(
-            local_state=local_state, d_ref=ROOT_Z_AXIS
+            local_state=local_state, d_ref=ROOT_PALMAR_AXIS
         )
 
+        rec_local, rec_cor, recovery_report = self.occlusion_recovery.process(
+            local_state=local_state,
+            cor_state=calibration_cor_state,
+            anthropometric_params=anthropometric_params,
+        )
+
+        raw_angles = self.angles_computation.process(
+            root_origin=root_state,
+            hand_dict=local_state,
+            cor=calibration_cor_state,
+            aor=calibration_aor_state,
+        )
+
+        final_angles = self.func_constraints.apply_rom_and_fir(angles_dict=raw_angles)
+
+        fk_validation = self.forward_kinematics.process(
+            angles_dict=final_angles,
+            root_state=root_state,
+            local_state=rec_local,
+            cor_state=rec_cor,
+            anthropometric_params=anthropometric_params,
+        )
         return {
             "root": root_state,
             "local": local_state,
             "calibration_cor": calibration_cor_state,
             "calibration_aor": calibration_aor_state,
+            "occlusion_recovery": recovery_report,
+            "angles_computation": final_angles,
+            "forward_kinematics": fk_validation,
             "calibration_anthropometric": None,
         }
