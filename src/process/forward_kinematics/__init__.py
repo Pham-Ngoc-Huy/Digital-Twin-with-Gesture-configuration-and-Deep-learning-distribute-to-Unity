@@ -1,1 +1,3 @@
-"""Forward kinematics stage (placeholder for the implementation)."""
+from .forward_kinematics import ForwardKinematics
+
+__all__ = ["ForwardKinematics"]
