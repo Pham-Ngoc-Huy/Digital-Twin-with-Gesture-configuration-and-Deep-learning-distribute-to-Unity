@@ -15,21 +15,33 @@ def print_calibrate_cor_tabulate(cor_dict, precision=4):
     print("\n=== Calibration-Center-Of-Rotation ===")
     for finger, joints in cor_dict.items():
         for i, (joint, vals) in enumerate(joints.items()):
-            orig = ", ".join(
-                f"{x:>{precision + 4}.{precision}f}" for x in vals["origin"]
-            )
-            off = ", ".join(
-                f"{x:>{precision + 4}.{precision}f}" for x in vals["offset_vector"]
-            )
+            is_valid = bool(vals.get("is_valid", False))
+
+            if vals.get("is_valid") and vals.get("origin") is not None:
+                orig = ", ".join(
+                    f"{x:>{precision + 4}.{precision}f}" for x in vals["origin"]
+                )
+                off = ", ".join(
+                    f"{x:>{precision + 4}.{precision}f}" for x in vals["offset_vector"]
+                )
+
+                sign_val = vals["sign"]
+                origin_val = orig
+                offset_val = off
+
+            else:
+                sign_val = "-"
+                origin_val = "-"
+                offset_val = "-"
 
             rows.append(
                 [
-                    finger.upper() if i == 0 else "",  # Show finger name once per group
+                    finger.upper() if i == 0 else "",
                     joint,
-                    vals["is_valid"],
-                    vals["sign"],
-                    f"[{orig}]",
-                    f"[{off}]",
+                    is_valid,
+                    sign_val,
+                    origin_val,
+                    offset_val,
                 ]
             )
 
