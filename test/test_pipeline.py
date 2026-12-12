@@ -78,7 +78,9 @@ def test_hand_processor_builds_root_and_local_frames(valid_landmarks):
         "calibration_cor",
         "calibration_aor",
         "calibration_anthropometric",
+        "occlusion_recovery",
         "angles_computation",
+        "forward_kinematics",
     }
 
     assert np.asarray(state["root"]["origin"]).shape == (3,)
@@ -254,7 +256,9 @@ def test_one_frame_pipeline_accepts_array_and_npy_path(tmp_path, valid_landmarks
             "calibration_cor",
             "calibration_aor",
             "calibration_anthropometric",
+            "occlusion_recovery",
             "angles_computation",
+            "forward_kinematics",
         }
         assert state["root"] is not None
         assert state["calibration_cor"] is not None
