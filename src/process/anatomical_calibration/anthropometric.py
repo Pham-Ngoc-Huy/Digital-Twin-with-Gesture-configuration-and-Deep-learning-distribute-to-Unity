@@ -315,6 +315,12 @@ class AnthropometricModel(AnatomicalCalibration):
                     "estimated_lengths"
                 ]["length"]
 
+            len_inter = estimated_parameters[finger_name]["intermediate"]
+            len_dist = estimated_parameters[finger_name]["distal"]
+
+            if len_inter > 0 and len_dist > 0.85 * len_inter:
+                estimated_parameters[finger_name]["distal"] = 0.8 * len_inter
+
         self.is_calibrated = True
         self.anthropometric_parameters = estimated_parameters
         return {

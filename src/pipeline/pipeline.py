@@ -3,9 +3,11 @@ import cv2
 from src.camera import HandMarker
 
 from .fmt import (
+    print_angles_computation,
     print_calibrate_anthropometric_tabulate,
     print_calibrate_aor_tabulate,
     print_calibrate_cor_tabulate,
+    print_fk_validation,
     print_hand_kinematics,
 )
 from .hand_processor import HandProcessor
@@ -44,6 +46,7 @@ class PipeLine:
         ].calibration.max_calibration_anthropometric_attempt
 
         self.anthropometric_parameters = None
+        self.is_palm_calibrated = None
 
         self.anthropometric_full_results = None
 
@@ -112,6 +115,13 @@ class PipeLine:
 
             self.anthropometric_full_results = calibration_anthropometric_result
 
+            if not self.is_palm_calibrated:
+                for processor in self.hand_processors:
+                    processor.geo_constraints.calibrated_palm(
+                        calibration_data=self.calibration_anthropometric_data
+                    )
+                self.is_palm_calibrated = True
+
             return
 
         if (
@@ -130,7 +140,10 @@ class PipeLine:
     def process_frame(self, result):
         hands = self._extract_world_landmarks(result)
         return [
-            processor.process(hands[i] if i < len(hands) else None)
+            processor.process(
+                world_landmarks=hands[i] if i < len(hands) else None,
+                anthropometric_params=self.anthropometric_parameters,
+            )
             for i, processor in enumerate(self.hand_processors)
         ]
 
@@ -208,6 +221,11 @@ class PipeLine:
         calibration_aor = state["calibration_aor"]
         print_calibrate_aor_tabulate(aor_dict=calibration_aor, precision=4)
 
+        angles_computation = state["angles_computation"]
+
+        print_angles_computation(angles_computation=angles_computation, precision=4)
+
+        print_fk_validation(state["forward_kinematics"], state["occlusion_recovery"])
         print_calibrate_anthropometric_tabulate(
             anthropometric_output=state["calibration_anthropometric"], precision=4
         )

@@ -150,6 +150,10 @@ class VirtualLocalFrame(Kinematics):
 
         x_axis = Normalize(v=normal_vector).process()
         z_axis = Normalize(v=vector_a).process()
+
+        if np.dot(normal_vector, np.array([1.0, 0.0, 0.0])) < 0:
+            normal_vector = (-1) * normal_vector
+
         y_axis = Normalize(v=CrossProduct(v1=z_axis, v2=x_axis).process()).process()
 
         rotation_matrix = np.column_stack([x_axis, y_axis, z_axis])
@@ -228,8 +232,6 @@ class VirtualLocalFrame(Kinematics):
         result = {}
 
         for finger_name, indices in self.finger_indices.items():
-            print(f"action: {finger_name}...")
-
             finger_points = self._get_finger_points(points=root_points, indices=indices)
 
             segment_vector = self._compute_finger_geometry(finger_points=finger_points)

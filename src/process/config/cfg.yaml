@@ -24,6 +24,29 @@ angles_computation:
 
 constraints:
   geometrical_constraints:
+    enabled: true
+    length_deviation_threshold: 0.005
+
+  functional_constraints:
+    enabled: true
+
+    # rom = range-of-motion
+    rom_limits_deg:
+      mcp_fe: [0.0, 90.0]
+      mcp_aa: [-15.0, 15.0]
+      pip_fe: [0.0, 110.0]
+      dip_fe: [0.0, 90.0]
+
+    dip_pip_coupling_ratio: 0.667
+    dip_pip_coupling_weight: 0.5
+
+    fir_window_size: 3
+
+  solver:
+    method: "trf"
+    max_nfev: 15
+    ftol: 1e-5
+    xtol: 1e-5
 
 calibration:
   epsilon: 1e-8
