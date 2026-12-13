@@ -63,7 +63,6 @@ class GeometricalConstraints(Kinematics):
             return mcp_ref.copy(), True
         return mcp_pt, False
 
-    # @staticmethod
     def project_polar_3d(
         self,
         origin: np.ndarray,
