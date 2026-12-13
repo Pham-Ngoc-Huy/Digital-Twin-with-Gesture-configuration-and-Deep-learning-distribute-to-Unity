@@ -10,12 +10,12 @@ from src.process import (
     VirtualLocalFrame,
     VirtualRootFrame,
 )
+from src.visualizer import HandVisualizer3D
 
 # Local frames are expressed in root-frame coordinates,
 # where +Z is the longitudinal direction of the hand (wrist -> middle MCP).
-# ROOT_Z_AXIS = np.array([0.0, 0.0, 1.0], dtype=np
+# ROOT_Z_AXIS = np.array([0.0, 0.0, 1.0], dtype=np.float64)
 
-#
 ROOT_PALMAR_AXIS = np.array([0.0, -1.0, 0.0], dtype=np.float64)
 
 
@@ -55,6 +55,10 @@ class HandProcessor:
         )
         self.forward_kinematics = ForwardKinematics(hands_cfg_path=hands_cfg_path)
 
+        self.visualizer_3d = HandVisualizer3D(
+            hands_cfg_path=hands_cfg_path, update_every_n_frames=2
+        )
+
     def process(self, world_landmarks, anthropometric_params: dict | None = None):
         if world_landmarks is None or len(world_landmarks) == 0:
             return None
@@ -80,8 +84,8 @@ class HandProcessor:
 
         raw_angles = self.angles_computation.process(
             root_origin=root_state,
-            hand_dict=local_state,
-            cor=calibration_cor_state,
+            hand_dict=rec_local,
+            cor=rec_cor,
             aor=calibration_aor_state,
         )
 
@@ -94,7 +98,7 @@ class HandProcessor:
             cor_state=rec_cor,
             anthropometric_params=anthropometric_params,
         )
-        return {
+        state = {
             "root": root_state,
             "local": local_state,
             "calibration_cor": calibration_cor_state,
@@ -104,3 +108,6 @@ class HandProcessor:
             "forward_kinematics": fk_validation,
             "calibration_anthropometric": None,
         }
+
+        self.visualizer_3d.update(state)
+        return state
