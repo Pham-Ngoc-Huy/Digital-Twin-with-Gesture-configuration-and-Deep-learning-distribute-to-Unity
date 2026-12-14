@@ -3,10 +3,16 @@ assets:
     file_path: "src/assets/hand_landmarker.task"
 
 fingers_name:
+  - thumb
   - index
   - middle
   - ring
   - pinky
+
+thumb_frame_mapping:
+  metacarpal: "cmc"
+  proximal: "mcp"
+  distal: "ip"
 
 frames_mapping:
   proximal: "mcp"
@@ -21,6 +27,13 @@ angles_computation:
       - dip
     abduction_adduction:
       - mcp
+  thumb_dimension:
+    flexion_extension:
+      - cmc
+      - mcp
+      - ip
+    abduction_adduction:
+      - cmc
 
 constraints:
   geometrical_constraints:
@@ -32,10 +45,16 @@ constraints:
 
     # rom = range-of-motion
     rom_limits_deg:
+      # 4 long fingers
       mcp_fe: [0.0, 90.0]
       mcp_aa: [-15.0, 15.0]
       pip_fe: [0.0, 110.0]
       dip_fe: [0.0, 90.0]
+      # Thumb (placholder only)
+      cmc_fe: [-180.0, 180.0]
+      cmc_aa: [-180.0, 180.0]
+      mcp_thumb_fe: [-180.0, 180.0]
+      ip_fe: [-180.0, 180.0]
 
     dip_pip_coupling_ratio: 0.667
     dip_pip_coupling_weight: 0.5
@@ -52,6 +71,10 @@ calibration:
   epsilon: 1e-8
   # unit: mili-meters -> meters
   joint_thickness:
+    thumb:
+      cmc: 0.0
+      mcp: 0.0
+      ip: 0.0
     index:
       mcp: 0.01708
       pip: 0.00731
@@ -68,6 +91,9 @@ calibration:
       mcp: 0.01708
       pip: 0.00731
       dip: 0.00495
+
+  pronation_offset_deg: 40.0
+  cmc_cor_offset_ratio: 0.125
 
   min_valid_fingers: 3
   min_segment_length: 1e-6
