@@ -11,6 +11,8 @@ class VirtualLocalFrame(Kinematics):
     """
     with `virtual-local-frame`:
     Landmark IDs:
+        0: Wrist
+        1, 2, 3, 4: Thumb CMC, MCP, IP, TIP
         5, 6, 7, 8: Index MCP, PIP, DIP, TIP
         9, 10, 11, 12: Ring MCP, PIP, DIP, TIP
         13, 14, 15, 16: Middle MCP, PIP, DIP, TIP
@@ -22,51 +24,25 @@ class VirtualLocalFrame(Kinematics):
         super().__init__(hands_cfg_path=hands_cfg_path)
         self.hands_cfg = CfgParse(path=self.hands_cfg_path).process()
 
-        self.idx_index_mcp = self.hands_cfg["handmotion"]["index"]["mcp"]["index"]
-        self.idx_index_dip = self.hands_cfg["handmotion"]["index"]["dip"]["index"]
-        self.idx_index_pip = self.hands_cfg["handmotion"]["index"]["pip"]["index"]
-        self.idx_index_tip = self.hands_cfg["handmotion"]["index"]["tip"]["index"]
+        self.idx_wrist = self.hands_cfg["handmotion"]["wrist"]["wrist"]["index"]
 
-        self.idx_ring_mcp = self.hands_cfg["handmotion"]["ring"]["mcp"]["index"]
-        self.idx_ring_dip = self.hands_cfg["handmotion"]["ring"]["dip"]["index"]
-        self.idx_ring_pip = self.hands_cfg["handmotion"]["ring"]["pip"]["index"]
-        self.idx_ring_tip = self.hands_cfg["handmotion"]["ring"]["tip"]["index"]
+        self.finger_indices: Dict[str, Dict[str, int]] = {}
 
-        self.idx_middle_mcp = self.hands_cfg["handmotion"]["middle"]["mcp"]["index"]
-        self.idx_middle_dip = self.hands_cfg["handmotion"]["middle"]["dip"]["index"]
-        self.idx_middle_pip = self.hands_cfg["handmotion"]["middle"]["pip"]["index"]
-        self.idx_middle_tip = self.hands_cfg["handmotion"]["middle"]["tip"]["index"]
+        for finger_name in self.hands_cfg["fingers_name"]:
+            finger_cfg = self.hands_cfg["handmotion"][finger_name]
+            self.finger_indices[finger_name] = {
+                joint_name: joint_info["index"]
+                for joint_name, joint_info in finger_cfg.items()
+            }
 
-        self.idx_pinky_mcp = self.hands_cfg["handmotion"]["pinky"]["mcp"]["index"]
-        self.idx_pinky_dip = self.hands_cfg["handmotion"]["pinky"]["dip"]["index"]
-        self.idx_pinky_pip = self.hands_cfg["handmotion"]["pinky"]["pip"]["index"]
-        self.idx_pinky_tip = self.hands_cfg["handmotion"]["pinky"]["tip"]["index"]
+        self.finger_joint_order = {
+            "thumb": ["cmc", "mcp", "ip", "tip"],
+            "default": ["mcp", "pip", "dip", "tip"],
+        }
 
-        self.finger_indices = {
-            "index": {
-                "mcp": self.idx_index_mcp,
-                "pip": self.idx_index_pip,
-                "dip": self.idx_index_dip,
-                "tip": self.idx_index_tip,
-            },
-            "middle": {
-                "mcp": self.idx_middle_mcp,
-                "pip": self.idx_middle_pip,
-                "dip": self.idx_middle_dip,
-                "tip": self.idx_middle_tip,
-            },
-            "ring": {
-                "mcp": self.idx_ring_mcp,
-                "pip": self.idx_ring_pip,
-                "dip": self.idx_ring_dip,
-                "tip": self.idx_ring_tip,
-            },
-            "pinky": {
-                "mcp": self.idx_pinky_mcp,
-                "pip": self.idx_pinky_pip,
-                "dip": self.idx_pinky_dip,
-                "tip": self.idx_pinky_tip,
-            },
+        self.finger_segment_order = {
+            "thumb": ["metacarpal", "proximal", "distal"],
+            "default": ["proximal", "intermediate", "distal"],
         }
 
     def _get_points(self, root_points: np.ndarray) -> np.ndarray:
@@ -83,12 +59,7 @@ class VirtualLocalFrame(Kinematics):
     def _get_finger_points(
         self, points: np.ndarray, indices: Dict[str, int]
     ) -> Dict[str, np.ndarray]:
-        return {
-            "mcp": points[indices["mcp"]],
-            "pip": points[indices["pip"]],
-            "dip": points[indices["dip"]],
-            "tip": points[indices["tip"]],
-        }
+        return {joint_name: points[idx] for joint_name, idx in indices.items()}
 
     def _root_transformation(
         self, world_points: np.ndarray, root_state: Dict[str, np.ndarray]
@@ -107,37 +78,39 @@ class VirtualLocalFrame(Kinematics):
 
         return root_points
 
-    def _compute_finger_geometry(self, finger_points: Dict[str, np.ndarray]) -> Dict:
-        proximal_vector = finger_points["pip"] - finger_points["mcp"]
-        intermediate_vector = finger_points["dip"] - finger_points["pip"]
-        distal_vector = finger_points["tip"] - finger_points["dip"]
+    def _compute_finger_geometry(
+        self,
+        finger_points: Dict[str, np.ndarray],
+        joint_keys: list[str],
+        segment_keys: list[str],
+    ) -> Dict:
+        geometry = {}
 
-        is_valid_proximal = np.linalg.norm(proximal_vector) > 1e-8
-        is_valid_intermediate = np.linalg.norm(intermediate_vector) > 1e-8
-        is_valid_distal = np.linalg.norm(distal_vector) > 1e-8
+        for i, segment_name in enumerate(segment_keys):
+            p_start = finger_points[joint_keys[i]]
+            p_end = finger_points[joint_keys[i + 1]]
 
-        return {
-            "proximal_vector": {
-                "vector": proximal_vector,
-                "is_valid": is_valid_proximal,
-            },
-            "intermediate_vector": {
-                "vector": intermediate_vector,
-                "is_valid": is_valid_intermediate,
-            },
-            "distal_vector": {
-                "vector": distal_vector,
-                "is_valid": is_valid_distal,
-            },
-        }
+            vec = p_end - p_start
 
-    def _compute_proximal_frame(self, segment_vector: Dict[str, Dict[str, np.ndarray]]):
-        vector_a = segment_vector["proximal_vector"]["vector"]
-        vector_b = segment_vector["intermediate_vector"]["vector"]
+            geometry[segment_name] = {
+                "vector": vec,
+                "is_valid": bool(np.linalg.norm(vec) > 1e-8),
+            }
+
+        return geometry
+
+    def _compute_base_segment_frame(
+        self,
+        segment_vector: Dict[str, Dict[str, np.ndarray]],
+        seg1_name: str,
+        seg2_name: str,
+    ) -> Dict:
+        vector_a = segment_vector[seg1_name]["vector"]
+        vector_b = segment_vector[seg2_name]["vector"]
 
         if not (
-            segment_vector["proximal_vector"]["is_valid"]
-            and segment_vector["intermediate_vector"]["is_valid"]
+            segment_vector[seg1_name]["is_valid"]
+            and segment_vector[seg2_name]["is_valid"]
         ):
             return {"rotation_matrix": None, "is_valid": False}
 
@@ -148,12 +121,11 @@ class VirtualLocalFrame(Kinematics):
         if normal_magnitude < 1e-8:
             return {"rotation_matrix": None, "is_valid": False}
 
-        x_axis = Normalize(v=normal_vector).process()
-        z_axis = Normalize(v=vector_a).process()
-
         if np.dot(normal_vector, np.array([1.0, 0.0, 0.0])) < 0:
             normal_vector = (-1) * normal_vector
 
+        x_axis = Normalize(v=normal_vector).process()
+        z_axis = Normalize(v=vector_a).process()
         y_axis = Normalize(v=CrossProduct(v1=z_axis, v2=x_axis).process()).process()
 
         rotation_matrix = np.column_stack([x_axis, y_axis, z_axis])
@@ -165,38 +137,33 @@ class VirtualLocalFrame(Kinematics):
             "is_valid": True,
         }
 
-    def _compute_distal_frame(
+    def _compute_subsequent_frame(
         self,
-        proximal_frame: Dict,
+        base_frame: Dict,
         segment_vector: Dict[str, Dict[str, np.ndarray]],
         segment_name: str,
     ) -> Dict:
-        if not proximal_frame["is_valid"]:
+        if not base_frame["is_valid"]:
             return {"rotation_matrix": None, "is_valid": False}
 
         segment = segment_vector[segment_name]
-
         if not segment["is_valid"]:
             return {"rotation_matrix": None, "is_valid": False}
 
-        inherited_x = proximal_frame["x_axis"]
-        segment_direction = segment["vector"]
+        inherited_x = base_frame["x_axis"]
 
-        z_axis = Normalize(v=segment_direction).process()
+        z_axis = Normalize(v=segment["vector"]).process()
 
         x_projected = inherited_x - np.dot(inherited_x, z_axis) * z_axis
-
         x_magnitude = np.linalg.norm(x_projected)
 
         if x_magnitude < 1e-8:
             return {"rotation_matrix": None, "is_valid": False}
 
         x_axis = x_projected / x_magnitude
-
         y_axis = Normalize(v=CrossProduct(v1=z_axis, v2=x_axis).process()).process()
 
         rotation_matrix = np.column_stack([x_axis, y_axis, z_axis])
-
         return {
             "rotation_matrix": rotation_matrix,
             "x_axis": x_axis,
@@ -204,23 +171,6 @@ class VirtualLocalFrame(Kinematics):
             "z_axis": z_axis,
             "is_valid": True,
         }
-
-    def _compute_distal_frames(
-        self, proximal_frame: Dict, segment_vector: Dict
-    ) -> Dict:
-        intermediate_frame = self._compute_distal_frame(
-            proximal_frame=proximal_frame,
-            segment_vector=segment_vector,
-            segment_name="intermediate_vector",
-        )
-
-        distal_frame = self._compute_distal_frame(
-            proximal_frame=proximal_frame,
-            segment_vector=segment_vector,
-            segment_name="distal_vector",
-        )
-
-        return {"intermediate": intermediate_frame, "distal": distal_frame}
 
     def process(self, world_points: np.ndarray, root_state: Dict) -> Dict:
         world_points = self._get_points(root_points=world_points)
@@ -229,26 +179,47 @@ class VirtualLocalFrame(Kinematics):
             world_points=world_points, root_state=root_state
         )
 
-        result = {}
+        result = {"wrist": root_points[self.idx_wrist]}
 
         for finger_name, indices in self.finger_indices.items():
+            key_type = "thumb" if finger_name == "thumb" else "default"
+            joint_keys = self.finger_joint_order[key_type]
+            segment_keys = self.finger_segment_order[key_type]
+
             finger_points = self._get_finger_points(points=root_points, indices=indices)
 
-            segment_vector = self._compute_finger_geometry(finger_points=finger_points)
+            segment_vector = self._compute_finger_geometry(
+                finger_points=finger_points,
+                joint_keys=joint_keys,
+                segment_keys=segment_keys,
+            )
 
-            proximal_frame = self._compute_proximal_frame(segment_vector=segment_vector)
+            seg1_frame = self._compute_base_segment_frame(
+                segment_vector=segment_vector,
+                seg1_name=segment_keys[0],
+                seg2_name=segment_keys[1],
+            )
 
-            distal_frames = self._compute_distal_frames(
-                proximal_frame=proximal_frame, segment_vector=segment_vector
+            seg2_frame = self._compute_subsequent_frame(
+                base_frame=seg1_frame,
+                segment_vector=segment_vector,
+                segment_name=segment_keys[1],
+            )
+
+            seg3_frame = self._compute_subsequent_frame(
+                base_frame=seg1_frame,
+                segment_vector=segment_vector,
+                segment_name=segment_keys[2],
             )
 
             result[finger_name] = {
                 "points": finger_points,
                 "geometry": segment_vector,
                 "local_frames": {
-                    "proximal": proximal_frame,
-                    "intermediate": distal_frames["intermediate"],
-                    "distal": distal_frames["distal"],
+                    segment_keys[0]: seg1_frame,
+                    segment_keys[1]: seg2_frame,
+                    segment_keys[2]: seg3_frame,
                 },
             }
+
         return result
