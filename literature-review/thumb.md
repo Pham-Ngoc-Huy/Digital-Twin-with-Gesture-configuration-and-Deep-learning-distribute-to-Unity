@@ -88,7 +88,7 @@ $$\hat{\mathbf{z}}_{\text{trap}} = \frac{\mathbf{c}_{\text{cmc}} - \mathbf{p}_{\
 $$\hat{\mathbf{x}}_0 = \frac{\mathbf{u}_{\text{lat}} - (\mathbf{u}_{\text{lat}} \cdot \hat{\mathbf{z}}_{\text{trap}})\hat{\mathbf{z}}_{\text{trap}}}{\Vert{}\mathbf{u}_{\text{lat}} - (\mathbf{u}_{\text{lat}} \cdot \hat{\mathbf{z}}_{\text{trap}})\hat{\mathbf{z}}_{\text{trap}}\Vert{}}, \quad \hat{\mathbf{y}}_0 = \hat{\mathbf{z}}_{\text{trap}} \times \hat{\mathbf{x}}_0$$
 
 3. **Xoay sấp giải phẫu của xương thang (Trapezial Pronation Offset $\alpha_{\text{pron}}$):**
-   Theo _Cooney et al. (1981)_ / _Buchholz & Armstrong (1992)_, mặt phẳng xương thang xoay sấp vào trong lòng bàn tay một góc cố định $\alpha_{\text{pron}}$ quanh trục $\hat{\mathbf{z}}_{\text{trap}}$ (với tay phải $\alpha_{\text{pron}} \approx +40^\circ \dots +50^\circ$ tùy quy ước dấu; tay trái đối xứng $-\alpha_{\text{pron}}$):
+   Theo _Cooney et al. (1981)_ / _Buchholz & Armstrong (1992)_, mặt phẳng xương thang xoay sấp vào trong lòng bàn tay một góc cố định $\alpha_{\text{pron}}$ quanh trục $\hat{\mathbf{z}}_{\text{trap}}$ (tay phải dương, tay trái âm). Lưu ý: _Cerveri et al. (2007)_ cho thấy giá trị thực nghiệm _in-vivo_ $\alpha_{\text{pron}} \approx 62^\circ \dots 69^\circ$ giúp giảm >35% sai số so với khoảng tài liệu cũ $42^\circ \dots 48^\circ$:
 
 $$\hat{\mathbf{x}}_{\text{trap}} = \cos(\alpha_{\text{pron}})\hat{\mathbf{x}}_0 + \sin(\alpha_{\text{pron}})\hat{\mathbf{y}}_0$$
 
@@ -179,8 +179,8 @@ $$\text{RMSE}_{\text{thumb}} = \sqrt{\frac{\Vert{}\hat{\mathbf{c}}_{\text{mcp}} 
 
 Để bạn dễ kiểm soát tiến độ khi tự code:
 
-1. **`src/process/config/cfg.yaml`**: Thêm `"thumb"` vào `fingers_name`, thêm mapping đốt/khớp (`metacarpal: cmc`, `proximal: mcp`, `distal: ip`), `joint_thickness` của 3 khớp ngón cái, `pronation_offset_deg`, và `rom_limits_deg` cho 4 DoF của ngón cái.
-2. **`src/process/kinematics/base.py`**: Thêm helper `build_thumb_base_frame(...)` dựng $\mathbf{R}_{\text{trap}}$ từ `wrist_pt` và `cmc_pt`.
-3. **`src/process/kinematics/virtual_local_frame.py` & `calibration/**`: Mở rộng vòng lặp hỗ trợ chuỗi 3 đốt của `thumb` (`CMC -> MCP -> IP -> TIP`) để tính `CoR`, `AoR` và chiều dài xương.
-4. **`src/process/kinematics/angles_computation.py` & `forward_kinematics.py**`: Nhánh xử lý `finger*name == "thumb"` dùng $\mathbf{R}*{\text{trap}}$ thay cho $\mathbf{R}_{\text{palm}}$.
-5. **`src/visualizer/hand_visualizer_3d.py`**: Vẽ thêm chuỗi xương thứ 5 (`thumb`) lên biểu đồ 3D để quan sát trực tiếp độ khít giữa khung đo được và khung FK.
+1. **`src/process/config/cfg.yaml`**: Thêm `"thumb"` vào `fingers_name`, thêm mapping đốt/khớp (`metacarpal: cmc`, `proximal: mcp`, `distal: ip`), `joint_thickness` của 3 khớp ngón cái, `cmc_cor_offset_ratio`, và `rom_limits_deg` cho 4 DoF của ngón cái.
+2. **`src/process/base.py`**: Thêm helper `build_thumb_base_frame(...)` dựng $\mathbf{R}_{\text{trap}}$ từ `wrist_pt` và `index_mcp_pt` (proxy xương bàn 2 theo _Wu et al., 2005_ khi không có marker xương thang).
+3. **`src/process/frame_builders/build_virtual_local_frame.py` & `src/process/anatomical_calibration/`**: Mở rộng vòng lặp hỗ trợ chuỗi 3 đốt của `thumb` (`CMC -> MCP -> IP -> TIP`) để tính `CoR`, `AoR` và chiều dài xương.
+4. **`src/process/angles_computation/angles_computation.py` & `src/process/forward_kinematics/forward_kinematics.py`**: Nhánh xử lý `finger_name == "thumb"` dùng $\mathbf{R}_{\text{trap}}$ thay cho $\mathbf{R}_{\text{palm}}$.
+5. **`src/visualizer/hand_3d_plotter.py`**: Vẽ thêm chuỗi xương thứ 5 (`thumb`) lên biểu đồ 3D để quan sát trực tiếp độ khít giữa khung đo được và khung FK.

@@ -92,7 +92,6 @@ calibration:
       pip: 0.00731
       dip: 0.00495
 
-  pronation_offset_deg: 40.0
   cmc_cor_offset_ratio: 0.125
 
   min_valid_fingers: 3

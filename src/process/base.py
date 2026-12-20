@@ -55,7 +55,10 @@ class Kinematics(ABC):
         z_vec: np.ndarray,
         x_ref: np.ndarray,
     ) -> np.ndarray | None:
-        """Dựng ma trận xoay thuận tay phải 3x3 từ trục Z và vector tham chiếu X."""
+        """
+        Structure rotation matrix of right-hand 3x3 from z-axis
+        and reference vector X
+        """
         try:
             z_axis = np.asarray(Normalize(v=z_vec).process(), dtype=np.float64)
             x_proj = x_ref - np.dot(x_ref, z_axis) * z_axis
@@ -89,3 +92,48 @@ class Kinematics(ABC):
             z_vec=pip_pt - mcp_pt,
             x_ref=R_palm[:, 0],
         )
+
+    def build_thumb_base_frame(
+        self, hand_dict: dict, cor: dict | None = None
+    ) -> np.ndarray | None:
+        """
+        Build the reference base frame for the thumb CMC joint following ISB
+        recommendations (Wu et al., 2005):
+        when dedicated trapezial markers are unavailable,
+        the 2nd metacarpal (Index) coordinate system serves as the
+        proximal reference frame.
+        """
+        try:
+            # 1. Lấy tâm khớp MCP của ngón trỏ (ưu tiên từ CoR, fallback về landmark)
+            idx_cor = ((cor or {}).get("index") or {}).get("proximal") or {}
+
+            if idx_cor.get("is_valid") and idx_cor.get("origin") is not None:
+                index_mcp_pt = np.asarray(idx_cor["origin"], dtype=np.float64)
+            else:
+                index_mcp_pt = np.asarray(
+                    hand_dict["index"]["points"]["mcp"], dtype=np.float64
+                )
+
+            # 2. Lấy tọa độ gốc cổ tay (Landmark 0)
+            wrist_val = hand_dict.get("wrist")
+            if isinstance(wrist_val, dict):
+                wrist_pt = np.asarray(wrist_val["points"]["wrist"], dtype=np.float64)
+            else:
+                wrist_pt = np.asarray(wrist_val, dtype=np.float64)
+
+            # 3. Trục ngang bàn tay (Index MCP -> Pinky MCP)
+            u_lateral_axis = self.get_lateral_palm_axis(
+                hand_dict=hand_dict,
+                cor=cor,
+            )
+            if u_lateral_axis is None:
+                return None
+
+            # 4. Dựng hệ trục xương bàn thứ 2 (2nd Metacarpal Frame)
+            return self.build_metacarpal_frame(
+                wrist_pt=wrist_pt,
+                mcp_pt=index_mcp_pt,
+                lateral_x_ref=u_lateral_axis,
+            )
+        except Exception:
+            return None
