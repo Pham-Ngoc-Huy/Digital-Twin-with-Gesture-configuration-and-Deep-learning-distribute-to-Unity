@@ -2,6 +2,9 @@ assets:
   handtasks:
     file_path: "src/assets/hand_landmarker.task"
 
+  host: 127.0.0.1
+  port: 5055
+
 fingers_name:
   - thumb
   - index

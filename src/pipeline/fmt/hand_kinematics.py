@@ -20,15 +20,15 @@ def print_hand_kinematics(hand_dict, precision=4):
     geom_rows = []
 
     long_seg_map = [
-        ("mcp", "proximal_vector"),
-        ("pip", "intermediate_vector"),
-        ("dip", "distal_vector"),
+        ("mcp", "proximal"),
+        ("pip", "intermediate"),
+        ("dip", "distal"),
         ("tip", None),
     ]
     thumb_seg_map = [
-        ("cmc", "metacarpal_vector"),
-        ("mcp", "proximal_vector"),
-        ("ip", "distal_vector"),
+        ("cmc", "metacarpal"),
+        ("mcp", "proximal"),
+        ("ip", "distal"),
         ("tip", None),
     ]
 
