@@ -10,6 +10,7 @@ from src.process import (
     VirtualLocalFrame,
     VirtualRootFrame,
 )
+from src.utils import HandUDPSender
 from src.visualizer import HandVisualizer3D
 
 # Local frames are expressed in root-frame coordinates,
@@ -59,6 +60,8 @@ class HandProcessor:
             hands_cfg_path=hands_cfg_path, update_every_n_frames=2
         )
 
+        self.udp_sender = HandUDPSender(hands_cfg_path=hands_cfg_path)
+
     def process(self, world_landmarks, anthropometric_params: dict | None = None):
         if world_landmarks is None or len(world_landmarks) == 0:
             return None
@@ -90,6 +93,8 @@ class HandProcessor:
         )
 
         final_angles = self.func_constraints.apply_rom_and_fir(angles_dict=raw_angles)
+
+        self.udp_sender.process(final_angles=final_angles)
 
         fk_validation = self.forward_kinematics.process(
             angles_dict=final_angles,
