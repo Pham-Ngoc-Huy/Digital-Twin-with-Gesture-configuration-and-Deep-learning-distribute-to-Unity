@@ -43,6 +43,7 @@ class CalibrationPipeline(AnatomicalCalibration):
                     d_ref=d_ref,
                 )
                 for finger, finger_data in local_state.items()
+                if finger != "wrist"
             }
 
         calibration_aor_state = None

@@ -21,6 +21,7 @@ class CalibrationAxisOfRotation(AnatomicalCalibration):
 
         self.fingers_name = self.hands_cfg.get("fingers_name", {})
         self.frames_mapping = self.hands_cfg.get("frames_mapping", {})
+        self.thumb_frame_mapping = self.hands_cfg.get("thumb_frame_mapping", {})
         self.calibration_config = self.hands_cfg.get("calibration", {})
         self.epsilon = self.calibration_config.get("epsilon")
 
@@ -30,6 +31,9 @@ class CalibrationAxisOfRotation(AnatomicalCalibration):
     #     "intermediate": "pip",
     #     "distal": "dip",
     # }
+
+    def _get_frame_mapping(self, finger: str) -> Dict[str, str]:
+        return self.thumb_frame_mapping if finger == "thumb" else self.frames_mapping
 
     @property
     def is_configured(self) -> bool:
@@ -174,13 +178,21 @@ class CalibrationAxisOfRotation(AnatomicalCalibration):
         for finger_name in self.fingers_name:
             aor_results[finger_name] = {}
 
-            for frame_name, joint_name in self.frames_mapping.items():
+            frame_mapping = self._get_frame_mapping(finger=finger_name)
+
+            for frame_name, joint_name in frame_mapping.items():
                 is_cor = self._validate_center_of_rotation(
                     cor_dict=cor_dict, finger_name=finger_name, frame_name=frame_name
                 )
 
                 is_local_frames = self._validate_local_frame(
                     hand_dict=hand_dict, finger_name=finger_name, frame_name=frame_name
+                )
+
+                is_2dof_joint = (
+                    (joint_name == "cmc")
+                    if finger_name == "thumb"
+                    else (joint_name == "mcp")
                 )
 
                 if not is_cor or not is_local_frames:
@@ -191,7 +203,7 @@ class CalibrationAxisOfRotation(AnatomicalCalibration):
                         "lambda_values": None,
                         "is_valid": False,
                     }
-                    if joint_name == "mcp":
+                    if is_2dof_joint:
                         aor_results[finger_name][joint_name] = {
                             "flexion_extension": invalid_axis.copy(),
                             "abduction_adduction": invalid_axis.copy(),
@@ -211,7 +223,7 @@ class CalibrationAxisOfRotation(AnatomicalCalibration):
                     origin=origin, direction=local_frame["x_axis"]
                 )
 
-                if joint_name == "mcp":
+                if is_2dof_joint:
                     aa_axis = self._compute_axis(
                         origin=origin, direction=local_frame["y_axis"]
                     )

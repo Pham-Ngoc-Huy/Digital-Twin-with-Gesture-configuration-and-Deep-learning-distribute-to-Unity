@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
-from utils import CfgParse
+from src.utils import CfgParse
 
 from .base import Visualizer
 
@@ -74,7 +74,7 @@ class HandVisualizer3D(Visualizer):
             label="Palm Frame",
         )
 
-        # Vẽ 3 trục tọa độ gốc tại Wrist (0, 0, 0)
+        # Vẽ 3 trục tọa độ tại gốc hệ Root (0, 0, 0)
         axis_len = 0.025  # 2.5 cm
 
         self.ax.quiver(X=0, Y=0, Z=0, U=axis_len, V=0, W=0, color="r", linewidth=1.5)
@@ -85,7 +85,7 @@ class HandVisualizer3D(Visualizer):
 
         self.ax.text(x=axis_len, y=0, z=0, s="+X", color="r", fontsize=8)
 
-        self.ax.text(x=0, y=axis_len, z=0, s="+Y (Palmar)", color="g", fontsize=8)
+        self.ax.text(x=0, y=axis_len, z=0, s="+Y", color="g", fontsize=8)
 
         self.ax.text(x=0, y=0, z=axis_len, s="+Z (Distal)", color="b", fontsize=8)
 
@@ -136,44 +136,57 @@ class HandVisualizer3D(Visualizer):
         cor_state = state.get("calibration_cor") or {}
         fk_state = state.get("forward_kinematics") or {}
 
-        # Gốc Wrist trong hệ Root luôn ở (0, 0, 0)
-        wrist = np.zeros(3, dtype=np.float64)
+        # Lấy tọa độ Wrist thực tế trong hệ Root (gốc Root là centroid lòng bàn tay)
+        wrist_raw = local_state.get("wrist")
+        if isinstance(wrist_raw, dict):
+            wrist_raw = (wrist_raw.get("points") or {}).get("wrist")
+        wrist = (
+            np.asarray(wrist_raw, dtype=np.float64)
+            if wrist_raw is not None
+            else np.zeros(3, dtype=np.float64)
+        )
         mcp_chain = [wrist]
 
         for finger in self.fingers_name:
-            mcp = self._get_joint_point(
-                local_state=local_state,
-                cor_state=cor_state,
-                finger=finger,
-                frame_key="proximal",
-                pt_key="mcp",
-            )
-            pip = self._get_joint_point(
-                local_state=local_state,
-                cor_state=cor_state,
-                finger=finger,
-                frame_key="intermediate",
-                pt_key="pip",
-            )
-            dip = self._get_joint_point(local_state, cor_state, finger, "distal", "dip")
-            tip = self._get_joint_point(local_state, cor_state, finger, "distal", "tip")
+            if finger == "thumb":
+                f1, f2, f3 = ("metacarpal", "proximal", "distal")
+                j1, j2, j3 = ("cmc", "mcp", "ip")
+            else:
+                f1, f2, f3 = ("proximal", "intermediate", "distal")
+                j1, j2, j3 = ("mcp", "pip", "dip")
 
-            if all(p is not None for p in [mcp, pip, dip, tip]):
-                pts_m = np.vstack([wrist, mcp, pip, dip, tip])
+            p1 = self._get_joint_point(
+                local_state=local_state,
+                cor_state=cor_state,
+                finger=finger,
+                frame_key=f1,
+                pt_key=j1,
+            )
+            p2 = self._get_joint_point(
+                local_state=local_state,
+                cor_state=cor_state,
+                finger=finger,
+                frame_key=f2,
+                pt_key=j2,
+            )
+            p3 = self._get_joint_point(local_state, cor_state, finger, f3, j3)
+            tip = self._get_joint_point(local_state, cor_state, finger, f3, "tip")
+
+            if all(p is not None for p in [p1, p2, p3, tip]):
+                pts_m = np.vstack([wrist, p1, p2, p3, tip])
                 self.meas_lines[finger].set_data_3d(
                     pts_m[:, 0], pts_m[:, 1], pts_m[:, 2]
                 )
-                mcp_chain.append(mcp)
+                if finger != "thumb":
+                    mcp_chain.append(p1)
             else:
                 self.meas_lines[finger].set_data_3d([], [], [])
 
             # Vẽ chuỗi FK nếu đã hiệu chuẩn xong
             f_fk = (fk_state.get(finger) or {}).get("points_fk")
 
-            if f_fk and all(k in f_fk for k in ["mcp", "pip", "dip", "tip"]):
-                pts_f = np.vstack(
-                    [wrist, f_fk["mcp"], f_fk["pip"], f_fk["dip"], f_fk["tip"]]
-                )
+            if f_fk and all(k in f_fk for k in [j1, j2, j3, "tip"]):
+                pts_f = np.vstack([wrist, f_fk[j1], f_fk[j2], f_fk[j3], f_fk["tip"]])
 
                 self.fk_lines[finger].set_data_3d(pts_f[:, 0], pts_f[:, 1], pts_f[:, 2])
 

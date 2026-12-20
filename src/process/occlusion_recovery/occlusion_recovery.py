@@ -49,6 +49,53 @@ class OcclusionRecovery(Kinematics):
             f_pts = (rec_local.get(finger) or {}).get("points") or {}
             f_frames = (rec_local.get(finger) or {}).get("local_frames") or {}
 
+            if finger == "thumb":
+                cmc = (
+                    np.asarray(f_cor["metacarpal"]["origin"], dtype=np.float64)
+                    if (f_cor.get("metacarpal") or {}).get("is_valid")
+                    else None
+                )
+                mcp = (
+                    np.asarray(f_cor["proximal"]["origin"], dtype=np.float64)
+                    if (f_cor.get("proximal") or {}).get("is_valid")
+                    else None
+                )
+                ip = (
+                    np.asarray(f_cor["distal"]["origin"], dtype=np.float64)
+                    if (f_cor.get("distal") or {}).get("is_valid")
+                    else None
+                )
+                tip = (
+                    np.asarray(f_pts["tip"], dtype=np.float64)
+                    if f_pts.get("tip") is not None
+                    else None
+                )
+
+                # Chỉ kiểm tra hợp lệ hình học (không áp dụng liên động DIP = 2/3 PIP)
+                valid_meta = (
+                    self.geo.is_segment_valid(cmc, mcp, float(f_len["metacarpal"]))
+                    if "metacarpal" in f_len
+                    else True
+                )
+                valid_prox = (
+                    self.geo.is_segment_valid(mcp, ip, float(f_len["proximal"]))
+                    if "proximal" in f_len
+                    else True
+                )
+                valid_dist = (
+                    self.geo.is_segment_valid(ip, tip, float(f_len["distal"]))
+                    if "distal" in f_len
+                    else True
+                )
+
+                is_occluded = not (valid_meta and valid_prox and valid_dist)
+
+                report[finger] = {
+                    "recovered": [],
+                    "is_occluded": is_occluded,
+                }
+                continue
+
             mcp = (
                 np.asarray(f_cor["proximal"]["origin"], dtype=np.float64)
                 if (f_cor.get("proximal") or {}).get("is_valid")

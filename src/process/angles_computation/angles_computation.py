@@ -15,8 +15,13 @@ class AnglesComputation(Kinematics):
 
         self.fingers_name = self.hands_cfg["fingers_name"]
         self.frame_mapping = self.hands_cfg["frames_mapping"]
+        self.thumb_frame_mapping = self.hands_cfg.get("thumb_frame_mapping", {})
+
         self.joint_to_frame = {
             joint: frame for frame, joint in self.frame_mapping.items()
+        }
+        self.thumb_joint_to_frame = {
+            joint: frame for frame, joint in self.thumb_frame_mapping.items()
         }
 
     def _compute_euler_angles(
@@ -72,15 +77,19 @@ class AnglesComputation(Kinematics):
         if root_origin is None or hand_dict is None or cor is None or aor is None:
             return None
 
-        wrist_raw = root_origin.get("origin")
+        wrist_raw = hand_dict.get("wrist")
+        if isinstance(wrist_raw, dict):
+            wrist_raw = (wrist_raw.get("points") or {}).get("wrist")
         if wrist_raw is None:
             return None
         wrist_pt = np.asarray(wrist_raw, dtype=np.float64)
 
         lateral_x_ref = self.get_lateral_palm_axis(hand_dict=hand_dict, cor=cor)
-
         if lateral_x_ref is None:
             return None
+
+        # Precompute thumb base frame once (Wu et al., 2005 — 2nd Metacarpal proxy)
+        R_thumb_base = self.build_thumb_base_frame(hand_dict=hand_dict, cor=cor)
 
         result = {}
 
@@ -93,6 +102,11 @@ class AnglesComputation(Kinematics):
                 result[finger_name] = None
                 continue
 
+            is_thumb = finger_name == "thumb"
+            joint_list = ["cmc", "mcp", "ip"] if is_thumb else self.fe_joints_dimension
+            aa_joints = ["cmc"] if is_thumb else self.aa_joints_dimension
+            j2f = self.thumb_joint_to_frame if is_thumb else self.joint_to_frame
+
             finger_cor = cor.get(finger_name) or {}
             finger_hand = hand_dict.get(finger_name) or {}
             finger_points = finger_hand.get("points") or {}
@@ -102,11 +116,12 @@ class AnglesComputation(Kinematics):
                 result[finger_name] = None
                 continue
 
-            # Chuỗi 5 điểm giải phẫu đã khôi phục: wrist(0), mcp(1), pip(2), dip(3), tip(4)
+            # Chuỗi 5 điểm giải phẫu:
+            # - 4 ngón dài: wrist(0), mcp(1), pip(2), dip(3), tip(4)
+            # - Thumb:      wrist(0), cmc(1), mcp(2), ip(3),  tip(4)
             pts = [wrist_pt]
-
-            for joint in self.fe_joints_dimension:
-                frame_name = self.joint_to_frame.get(joint)
+            for joint in joint_list:
+                frame_name = j2f.get(joint)
                 cor_frame = finger_cor.get(frame_name) if frame_name else None
                 if (
                     cor_frame
@@ -120,39 +135,48 @@ class AnglesComputation(Kinematics):
                     pts.append(None)
             pts.append(np.asarray(tip, dtype=np.float64))
 
-            # 1 point is None -> whole finger none-count
-
             if any(p is None for p in pts):
                 result[finger_name] = None
                 continue
 
-            R_palm = self.build_metacarpal_frame(
-                wrist_pt=pts[0],
-                mcp_pt=pts[1],
-                lateral_x_ref=lateral_x_ref,
-            )
-
-            R_prox = (
-                self.build_zero_roll_proximal_frame(
-                    mcp_pt=pts[1],
-                    pip_pt=pts[2],
-                    R_palm=R_palm,
+            if is_thumb:
+                R_parent = R_thumb_base
+                R_child = (
+                    self.build_zero_roll_proximal_frame(
+                        mcp_pt=pts[1],  # cmc
+                        pip_pt=pts[2],  # mcp
+                        R_palm=R_parent,
+                    )
+                    if R_parent is not None
+                    else None
                 )
-                if R_palm is not None
-                else None
-            )
+            else:
+                R_parent = self.build_metacarpal_frame(
+                    wrist_pt=pts[0],
+                    mcp_pt=pts[1],
+                    lateral_x_ref=lateral_x_ref,
+                )
+                R_child = (
+                    self.build_zero_roll_proximal_frame(
+                        mcp_pt=pts[1],
+                        pip_pt=pts[2],
+                        R_palm=R_parent,
+                    )
+                    if R_parent is not None
+                    else None
+                )
 
-            if R_palm is None or R_prox is None:
+            if R_parent is None or R_child is None:
                 result[finger_name] = None
                 continue
 
             result[finger_name] = {}
 
-            for joint_idx, joint in enumerate(self.fe_joints_dimension, start=1):
-                if joint in self.aa_joints_dimension:
+            for joint_idx, joint in enumerate(joint_list, start=1):
+                if joint in aa_joints:
                     fe_angle, aa_angle = self._compute_euler_angles(
-                        R_parent=R_palm,
-                        R_child=R_prox,
+                        R_parent=R_parent,
+                        R_child=R_child,
                     )
                     result[finger_name][joint] = {
                         "flexion_extension": fe_angle,
@@ -160,11 +184,10 @@ class AnglesComputation(Kinematics):
                         "is_valid": True,
                     }
                 else:
-                    # Khớp bản lề 1-DoF (PIP, DIP) xoay quanh chính trục X của đốt gần (R_prox[:, 0])
                     fe_angle = self._compute_hinge_angle(
                         v_parent=pts[joint_idx] - pts[joint_idx - 1],
                         v_child=pts[joint_idx + 1] - pts[joint_idx],
-                        axis_dir=R_prox[:, 0],
+                        axis_dir=R_child[:, 0],
                     )
                     if fe_angle is None:
                         result[finger_name][joint] = None

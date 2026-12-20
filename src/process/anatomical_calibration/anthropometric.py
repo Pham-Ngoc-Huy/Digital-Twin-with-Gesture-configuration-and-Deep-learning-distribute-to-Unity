@@ -1,8 +1,8 @@
-from typing import Dict
+from typing import Dict, List
 
 import numpy as np
 
-from utils import EuclideanDistance
+from src.utils import EuclideanDistance
 
 from .base import AnatomicalCalibration
 
@@ -26,6 +26,8 @@ class AnthropometricModel(AnatomicalCalibration):
     ):
         super().__init__(hands_cfg_path=hands_cfg_path)
         self.frames_mapping = self.hands_cfg.get("frames_mapping", {})
+        self.thumb_frame_mapping = self.hands_cfg.get("thumb_frame_mapping", {})
+
         self.fingers_name = self.hands_cfg.get("fingers_name")
 
         self.calibration_cfg = self.hands_cfg["calibration"]
@@ -41,6 +43,11 @@ class AnthropometricModel(AnatomicalCalibration):
         self.is_calibrated = False
         self.anthropometric_parameters = None
 
+    def _get_segment_keys(self, finger_name: str) -> List[str]:
+        if finger_name == "thumb":
+            return ["metacarpal", "proximal", "distal"]
+        return ["proximal", "intermediate", "distal"]
+
     def _is_valid_vector(self, vector: np.ndarray) -> bool:
         if vector is None:
             return False
@@ -53,17 +60,11 @@ class AnthropometricModel(AnatomicalCalibration):
         return vector.shape == (3,) and np.all(np.isfinite(vector))
 
     def _is_valid_cor(self, cor_dict: Dict, finger_name: str) -> bool:
+        segment_keys = self._get_segment_keys(finger_name)
         try:
-            proximal = cor_dict[finger_name]["proximal"]["origin"]
-            intermediate = cor_dict[finger_name]["intermediate"]["origin"]
-            distal = cor_dict[finger_name]["distal"]["origin"]
-
             return all(
-                [
-                    self._is_valid_vector(proximal),
-                    self._is_valid_vector(intermediate),
-                    self._is_valid_vector(distal),
-                ]
+                self._is_valid_vector(cor_dict[finger_name][seg]["origin"])
+                for seg in segment_keys
             )
         except (KeyError, TypeError):
             return False
@@ -94,6 +95,8 @@ class AnthropometricModel(AnatomicalCalibration):
         rejected_fingers = []
 
         for finger_name in self.fingers_name:
+            seg_keys = self._get_segment_keys(finger_name=finger_name)
+
             cor_valid = self._is_valid_cor(cor_dict, finger_name)
             tip_valid = self._is_valid_tip(hand_dict, finger_name)
 
@@ -101,28 +104,16 @@ class AnthropometricModel(AnatomicalCalibration):
                 rejected_fingers.append(finger_name)
                 continue
 
-            mcp_cor = cor_dict[finger_name]["proximal"]["origin"]
-            pip_cor = cor_dict[finger_name]["intermediate"]["origin"]
-            dip_cor = cor_dict[finger_name]["distal"]["origin"]
+            cor_0 = cor_dict[finger_name][seg_keys[0]]["origin"]
+            cor_1 = cor_dict[finger_name][seg_keys[1]]["origin"]
+            cor_2 = cor_dict[finger_name][seg_keys[2]]["origin"]
 
             tip = hand_dict[finger_name]["points"]["tip"]
 
-            proximal_length_segment = EuclideanDistance(
-                point_a=mcp_cor, point_b=pip_cor
-            ).process()
-
-            intermediate_length_segment = EuclideanDistance(
-                point_a=pip_cor, point_b=dip_cor
-            ).process()
-
-            distal_length_segment = EuclideanDistance(
-                point_a=dip_cor, point_b=tip
-            ).process()
-
             segment_lengths = {
-                "proximal": proximal_length_segment,
-                "intermediate": intermediate_length_segment,
-                "distal": distal_length_segment,
+                seg_keys[0]: EuclideanDistance(point_a=cor_0, point_b=cor_1).process(),
+                seg_keys[1]: EuclideanDistance(point_a=cor_1, point_b=cor_2).process(),
+                seg_keys[2]: EuclideanDistance(point_a=cor_2, point_b=tip).process(),
             }
 
             length_valid = all(
@@ -273,11 +264,7 @@ class AnthropometricModel(AnatomicalCalibration):
             }
 
         measurements = {
-            finger: {
-                "proximal": [],
-                "intermediate": [],
-                "distal": [],
-            }
+            finger: {seg: [] for seg in self._get_segment_keys(finger_name=finger)}
             for finger in self.fingers_name
         }
 
@@ -315,11 +302,12 @@ class AnthropometricModel(AnatomicalCalibration):
                     "estimated_lengths"
                 ]["length"]
 
-            len_inter = estimated_parameters[finger_name]["intermediate"]
-            len_dist = estimated_parameters[finger_name]["distal"]
+            if finger_name != "thumb":
+                len_inter = estimated_parameters[finger_name]["intermediate"]
+                len_dist = estimated_parameters[finger_name]["distal"]
 
-            if len_inter > 0 and len_dist > 0.85 * len_inter:
-                estimated_parameters[finger_name]["distal"] = 0.8 * len_inter
+                if len_inter > 0 and len_dist > 0.85 * len_inter:
+                    estimated_parameters[finger_name]["distal"] = 0.8 * len_inter
 
         self.is_calibrated = True
         self.anthropometric_parameters = estimated_parameters

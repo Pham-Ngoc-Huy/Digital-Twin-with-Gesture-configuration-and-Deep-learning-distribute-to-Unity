@@ -18,9 +18,16 @@ class CalibrationCenterOfRotation(AnatomicalCalibration):
         super().__init__(hands_cfg_path=hands_cfg_path)
 
         self.frames_mapping = self.hands_cfg.get("frames_mapping", {})
+        self.thumb_frame_mapping = self.hands_cfg.get("thumb_frame_mapping", {})
         self.calibration_config = self.hands_cfg.get("calibration", {})
         self.epsilon = self.calibration_config.get("epsilon")
         self.joint_thickness = self.calibration_config.get("joint_thickness", {})
+        self.cmc_cor_offset_ratio = self.calibration_config.get(
+            "cmc_cor_offset_ratio", {}
+        )
+
+    def _get_frame_mapping(self, finger: str) -> Dict[str, str]:
+        return self.thumb_frame_mapping if finger == "thumb" else self.frames_mapping
 
     @property
     def is_configured(self) -> bool:
@@ -42,8 +49,7 @@ class CalibrationCenterOfRotation(AnatomicalCalibration):
                 return False
 
             if any(
-                not isinstance(joints.get(joint), (int, float))
-                or joints.get(joint) <= 0
+                not isinstance(joints.get(joint), (int, float)) or joints.get(joint) < 0
                 for joint in fingers_joint_thickness[finger]
             ):
                 return False
@@ -53,7 +59,7 @@ class CalibrationCenterOfRotation(AnatomicalCalibration):
     def _get_landmark_and_thickness(
         self, finger_data: Dict, finger: str, frame_name: str
     ) -> Tuple:
-        frame_mapping = self.frames_mapping
+        frame_mapping = self._get_frame_mapping(finger=finger)
 
         if frame_name not in frame_mapping:
             raise ValueError(f"Unknown frame: {frame_name}")
@@ -69,10 +75,26 @@ class CalibrationCenterOfRotation(AnatomicalCalibration):
     def _compute_anatomical_offset(
         self,
         landmark: np.ndarray,
-        local_rotation: np.ndarray,
-        joint_thickness: float,
+        local_rotation: np.ndarray | None,
+        joint_thickness: float | None,
         d_ref: np.ndarray,
     ):
+        if joint_thickness == 0.0:
+            return {
+                "origin": landmark.copy(),
+                "offset_vector": np.zeros(3, dtype=np.float64),
+                "sign": 1.0,
+                "is_valid": True,
+            }
+
+        if local_rotation is None:
+            return {
+                "origin": None,
+                "offset_vector": None,
+                "sign": None,
+                "is_valid": False,
+            }
+
         y_axis_local = local_rotation[:, 1]
 
         s = np.dot(a=y_axis_local, b=d_ref)
@@ -106,7 +128,7 @@ class CalibrationCenterOfRotation(AnatomicalCalibration):
         finger_data: Dict,
         d_ref: np.ndarray,
     ):
-        frames = self.frames_mapping
+        frames = self._get_frame_mapping(finger=finger)
 
         # check if there is not enough configured
         # return the result about `None`
@@ -134,7 +156,7 @@ class CalibrationCenterOfRotation(AnatomicalCalibration):
 
             local_frame = finger_data["local_frames"][frame_name]
 
-            if not local_frame["is_valid"]:
+            if thickness > 0.0 and not local_frame["is_valid"]:
                 finger_result[frame_name] = {
                     "origin": None,
                     "offset_vector": None,
@@ -145,11 +167,24 @@ class CalibrationCenterOfRotation(AnatomicalCalibration):
 
             local_rotation = local_frame["rotation_matrix"]
 
-            finger_result[frame_name] = self._compute_anatomical_offset(
+            res = self._compute_anatomical_offset(
                 landmark=landmark,
                 local_rotation=local_rotation,
                 joint_thickness=thickness,
                 d_ref=d_ref,
             )
+
+            if (
+                finger == "thumb"
+                and frame_name == "metacarpal"
+                and res["is_valid"]
+                and self.cmc_cor_offset_ratio > 0.0
+            ):
+                vec_meta = finger_data["points"]["mcp"] - finger_data["points"]["cmc"]
+                axial_offset = self.cmc_cor_offset_ratio * vec_meta
+                res["origin"] = res["origin"] + axial_offset
+                res["offset_vector"] = res["offset_vector"] + axial_offset
+
+            finger_result[frame_name] = res
 
         return finger_result

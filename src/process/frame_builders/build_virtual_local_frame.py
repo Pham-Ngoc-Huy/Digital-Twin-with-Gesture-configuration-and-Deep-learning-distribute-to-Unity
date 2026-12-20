@@ -14,8 +14,8 @@ class VirtualLocalFrame(Kinematics):
         0: Wrist
         1, 2, 3, 4: Thumb CMC, MCP, IP, TIP
         5, 6, 7, 8: Index MCP, PIP, DIP, TIP
-        9, 10, 11, 12: Ring MCP, PIP, DIP, TIP
-        13, 14, 15, 16: Middle MCP, PIP, DIP, TIP
+        9, 10, 11, 12: Middle MCP, PIP, DIP, TIP
+        13, 14, 15, 16: Ring MCP, PIP, DIP, TIP
         17, 18, 19, 20: Pinky MCP, PIP, DIP, TIP
 
     """
@@ -114,7 +114,9 @@ class VirtualLocalFrame(Kinematics):
         ):
             return {"rotation_matrix": None, "is_valid": False}
 
-        normal_vector = CrossProduct(v1=vector_a, v2=vector_b).process()
+        normal_vector = np.asarray(
+            CrossProduct(v1=vector_a, v2=vector_b).process(), dtype=np.float64
+        ).reshape(-1)
 
         normal_magnitude = np.linalg.norm(normal_vector)
 
