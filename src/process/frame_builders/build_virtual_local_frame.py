@@ -119,15 +119,20 @@ class VirtualLocalFrame(Kinematics):
         ).reshape(-1)
 
         normal_magnitude = np.linalg.norm(normal_vector)
+        x_ref = np.array([1.0, 0.0, 0.0], dtype=np.float64)
+        z_axis = Normalize(v=vector_a).process()
 
         if normal_magnitude < 1e-8:
-            return {"rotation_matrix": None, "is_valid": False}
+            # Straight/collinear finger fallback: project root lateral axis onto plane normal to z_axis
+            x_proj = x_ref - np.dot(x_ref, z_axis) * z_axis
+            if np.linalg.norm(x_proj) < 1e-8:
+                return {"rotation_matrix": None, "is_valid": False}
+            x_axis = Normalize(v=x_proj).process()
+        else:
+            if np.dot(normal_vector, x_ref) < 0:
+                normal_vector = (-1) * normal_vector
+            x_axis = Normalize(v=normal_vector).process()
 
-        if np.dot(normal_vector, np.array([1.0, 0.0, 0.0])) < 0:
-            normal_vector = (-1) * normal_vector
-
-        x_axis = Normalize(v=normal_vector).process()
-        z_axis = Normalize(v=vector_a).process()
         y_axis = Normalize(v=CrossProduct(v1=z_axis, v2=x_axis).process()).process()
 
         rotation_matrix = np.column_stack([x_axis, y_axis, z_axis])

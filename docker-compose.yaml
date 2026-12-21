@@ -7,16 +7,14 @@ services:
     working_dir: /app
     volumes:
       - .:/app
+      - /tmp/.X11-unix:/tmp/.X11-unix
     environment:
       - PYTHONUNBUFFERED=1
       # Uncomment for X11 GUI (cv2.imshow) on Linux:
-      # - DISPLAY=${DISPLAY}
+      - DISPLAY=${DISPLAY}
     # Uncomment for webcam access on Linux:
-    # devices:
-    #   - /dev/video0:/dev/video0
-    # Uncomment for X11 GUI on Linux:
-    # volumes:
-    #   - /tmp/.X11-unix:/tmp/.X11-unix
+    devices:
+      - /dev/video0:/dev/video0
     command: ["uv", "run", "pytest", "-q"]
 
   # Run the live pipeline (requires camera + GUI passthrough on Linux)
@@ -28,10 +26,11 @@ services:
     working_dir: /app
     volumes:
       - .:/app
+      - /tmp/.X11-unix:/tmp/.X11-unix
     environment:
       - PYTHONUNBUFFERED=1
-      # - DISPLAY=${DISPLAY}
-    # devices:
-    #   - /dev/video0:/dev/video0
+      - DISPLAY=${DISPLAY}
+    devices:
+      - /dev/video0:/dev/video0
     command: ["uv", "run", "python", "main.py"]
     profiles: ["pipeline"]
