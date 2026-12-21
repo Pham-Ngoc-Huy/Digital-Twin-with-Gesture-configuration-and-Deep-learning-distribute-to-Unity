@@ -95,9 +95,17 @@ class CalibrationCenterOfRotation(AnatomicalCalibration):
                 "is_valid": False,
             }
 
+        x_axis_local = local_rotation[:, 0]
         y_axis_local = local_rotation[:, 1]
 
-        s = np.dot(a=y_axis_local, b=d_ref)
+        # Determine palmar/dorsal sign from the unflexed reference direction
+        # (z_root x x_axis_local) so sign stays invariant across 0-180 deg flexion.
+        z_root = np.array([0.0, 0.0, 1.0], dtype=np.float64)
+        y_unflexed = np.cross(z_root, x_axis_local)
+        if np.linalg.norm(y_unflexed) > self.epsilon:
+            s = np.dot(a=y_unflexed, b=d_ref)
+        else:
+            s = np.dot(a=y_axis_local, b=d_ref)
 
         if s > self.epsilon:
             sign = 1.0

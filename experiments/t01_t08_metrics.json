@@ -1,0 +1,1578 @@
+[
+  {
+    "sample": "T01-open-palm",
+    "hand": "Left",
+    "cor": {
+      "thumb": {
+        "cmc": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "mcp": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "ip": {
+          "is_valid": true,
+          "sign": 1.0
+        }
+      },
+      "index": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "middle": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "ring": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      }
+    },
+    "angles": {
+      "thumb": {
+        "cmc": {
+          "fe": 17.94579242940454,
+          "aa": -15.679416230549586,
+          "is_valid": true
+        },
+        "mcp": {
+          "fe": -11.929748130937286,
+          "aa": null,
+          "is_valid": true
+        },
+        "ip": {
+          "fe": 1.9454702215947772,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "index": {
+        "mcp": {
+          "fe": 41.385967392406656,
+          "aa": 10.080125531826933,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 8.955944609019213,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 5.990873381349297,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "middle": {
+        "mcp": {
+          "fe": 39.049049818463274,
+          "aa": 8.30609339603146,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 26.97595267290316,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 20.05328311855138,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "ring": {
+        "mcp": {
+          "fe": 40.484023460428006,
+          "aa": -4.271370183835765,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 19.09559018387445,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 19.393750018490774,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "fe": 19.38321304576411,
+          "aa": 10.525587082111372,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 17.025905517639018,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 28.668510213758037,
+          "aa": null,
+          "is_valid": true
+        }
+      }
+    },
+    "fk_rmse_mm": {
+      "thumb": 0.26,
+      "index": 1.56,
+      "middle": 11.78,
+      "ring": 4.72,
+      "pinky": 6.2
+    },
+    "local_valid": {
+      "thumb": {
+        "metacarpal": true,
+        "proximal": true,
+        "distal": true
+      },
+      "index": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "middle": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "ring": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "pinky": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      }
+    }
+  },
+  {
+    "sample": "T02-back-of-hand",
+    "hand": "Left",
+    "cor": {
+      "thumb": {
+        "cmc": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "mcp": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "ip": {
+          "is_valid": true,
+          "sign": 1.0
+        }
+      },
+      "index": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "middle": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "ring": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      }
+    },
+    "angles": {
+      "thumb": {
+        "cmc": {
+          "fe": 29.007070806991702,
+          "aa": -13.680068612263216,
+          "is_valid": true
+        },
+        "mcp": {
+          "fe": -3.1347209886524943,
+          "aa": null,
+          "is_valid": true
+        },
+        "ip": {
+          "fe": 1.3447652410616864,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "index": {
+        "mcp": {
+          "fe": 61.9638248080697,
+          "aa": 15.0,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 2.6735207937229495,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 2.112768597179737,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "middle": {
+        "mcp": {
+          "fe": 65.93506016842353,
+          "aa": -15.0,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 0.0,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 29.299709480945353,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "ring": {
+        "mcp": {
+          "fe": 73.45763543637197,
+          "aa": -15.0,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 0.0,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 42.12256859435225,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "fe": 39.62136438824576,
+          "aa": -15.0,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 0.0,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 6.655301406357666,
+          "aa": null,
+          "is_valid": true
+        }
+      }
+    },
+    "fk_rmse_mm": {
+      "thumb": 21.03,
+      "index": 16.81,
+      "middle": 34.77,
+      "ring": 37.47,
+      "pinky": 30.2
+    },
+    "local_valid": {
+      "thumb": {
+        "metacarpal": true,
+        "proximal": true,
+        "distal": true
+      },
+      "index": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "middle": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "ring": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "pinky": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      }
+    }
+  },
+  {
+    "sample": "T03-fist",
+    "hand": "Left",
+    "cor": {
+      "thumb": {
+        "cmc": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "mcp": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "ip": {
+          "is_valid": true,
+          "sign": 1.0
+        }
+      },
+      "index": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "middle": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "ring": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      }
+    },
+    "angles": {
+      "thumb": {
+        "cmc": {
+          "fe": 8.845966513292485,
+          "aa": -9.801412525125277,
+          "is_valid": true
+        },
+        "mcp": {
+          "fe": 7.31351551391698,
+          "aa": null,
+          "is_valid": true
+        },
+        "ip": {
+          "fe": -162.57768465129152,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "index": {
+        "mcp": {
+          "fe": 59.90059212708032,
+          "aa": 15.0,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 68.02845827860945,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 52.10044430520784,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "middle": {
+        "mcp": {
+          "fe": 61.78686981376473,
+          "aa": 9.43675619088818,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 85.17577255673274,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 73.76182364723726,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "ring": {
+        "mcp": {
+          "fe": 59.00581942934809,
+          "aa": -8.171470942209403,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 75.75767411699285,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 53.209451418143594,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "fe": 30.321302961893664,
+          "aa": -15.0,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 71.65196273556931,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 68.39991842057417,
+          "aa": null,
+          "is_valid": true
+        }
+      }
+    },
+    "fk_rmse_mm": {
+      "thumb": 27.76,
+      "index": 6.37,
+      "middle": 5.73,
+      "ring": 7.26,
+      "pinky": 10.07
+    },
+    "local_valid": {
+      "thumb": {
+        "metacarpal": true,
+        "proximal": true,
+        "distal": true
+      },
+      "index": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "middle": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "ring": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "pinky": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      }
+    }
+  },
+  {
+    "sample": "T04-back-facing-fist",
+    "hand": "Left",
+    "cor": {
+      "thumb": {
+        "cmc": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "mcp": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "ip": {
+          "is_valid": true,
+          "sign": 1.0
+        }
+      },
+      "index": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "middle": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "ring": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      }
+    },
+    "angles": {
+      "thumb": {
+        "cmc": {
+          "fe": 27.906552749329926,
+          "aa": -18.911452595293305,
+          "is_valid": true
+        },
+        "mcp": {
+          "fe": -16.638246576088083,
+          "aa": null,
+          "is_valid": true
+        },
+        "ip": {
+          "fe": -93.14176640562965,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "index": {
+        "mcp": {
+          "fe": 71.83993538250415,
+          "aa": 15.0,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 45.90450363053255,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 46.17708964301381,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "middle": {
+        "mcp": {
+          "fe": 71.76446450432614,
+          "aa": 2.5855711186494164,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 71.09843150825907,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 8.35090565984633,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "ring": {
+        "mcp": {
+          "fe": 70.26197567890226,
+          "aa": -13.180011733233988,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 70.22428154876675,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 18.17636683837093,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "fe": 65.2945684136231,
+          "aa": -8.731357759321213,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 110.0,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 0.0,
+          "aa": null,
+          "is_valid": true
+        }
+      }
+    },
+    "fk_rmse_mm": {
+      "thumb": 39.94,
+      "index": 4.6,
+      "middle": 9.42,
+      "ring": 6.75,
+      "pinky": 30.96
+    },
+    "local_valid": {
+      "thumb": {
+        "metacarpal": true,
+        "proximal": true,
+        "distal": true
+      },
+      "index": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "middle": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "ring": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "pinky": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      }
+    }
+  },
+  {
+    "sample": "T05-partial-flexion",
+    "hand": "Left",
+    "cor": {
+      "thumb": {
+        "cmc": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "mcp": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "ip": {
+          "is_valid": true,
+          "sign": 1.0
+        }
+      },
+      "index": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "middle": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "ring": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      }
+    },
+    "angles": {
+      "thumb": {
+        "cmc": {
+          "fe": 22.35677248568579,
+          "aa": -15.364657674410374,
+          "is_valid": true
+        },
+        "mcp": {
+          "fe": 1.8332975597767929,
+          "aa": null,
+          "is_valid": true
+        },
+        "ip": {
+          "fe": -10.40465941268291,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "index": {
+        "mcp": {
+          "fe": 10.965999105132273,
+          "aa": 15.0,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 27.823154433914905,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 56.42161975783331,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "middle": {
+        "mcp": {
+          "fe": 9.564861818750483,
+          "aa": 9.631328772761414,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 59.6708905189871,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 42.86007229316401,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "ring": {
+        "mcp": {
+          "fe": 3.482433571958771,
+          "aa": -9.978217709335317,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 62.848979656037535,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 41.9543746220485,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "fe": 0.0,
+          "aa": -6.0075351603240685,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 39.647743963623135,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 27.741257122725425,
+          "aa": null,
+          "is_valid": true
+        }
+      }
+    },
+    "fk_rmse_mm": {
+      "thumb": 28.7,
+      "index": 15.63,
+      "middle": 7.24,
+      "ring": 1.64,
+      "pinky": 7.24
+    },
+    "local_valid": {
+      "thumb": {
+        "metacarpal": true,
+        "proximal": true,
+        "distal": true
+      },
+      "index": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "middle": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "ring": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "pinky": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      }
+    }
+  },
+  {
+    "sample": "T06-rotate-hand",
+    "hand": "Left",
+    "cor": {
+      "thumb": {
+        "cmc": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "mcp": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "ip": {
+          "is_valid": true,
+          "sign": 1.0
+        }
+      },
+      "index": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "middle": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "ring": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      }
+    },
+    "angles": {
+      "thumb": {
+        "cmc": {
+          "fe": 15.269399031691645,
+          "aa": -14.114146660233901,
+          "is_valid": true
+        },
+        "mcp": {
+          "fe": -42.036978384701385,
+          "aa": null,
+          "is_valid": true
+        },
+        "ip": {
+          "fe": 11.917502173497848,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "index": {
+        "mcp": {
+          "fe": 90.0,
+          "aa": 15.0,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 0.0,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 0.0,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "middle": {
+        "mcp": {
+          "fe": 90.0,
+          "aa": -6.566161418551487,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 0.0,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 17.02232088331281,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "ring": {
+        "mcp": {
+          "fe": 90.0,
+          "aa": -15.0,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 0.0,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 20.617577833660523,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "fe": 90.0,
+          "aa": -15.0,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 0.0,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 5.375883441143884,
+          "aa": null,
+          "is_valid": true
+        }
+      }
+    },
+    "fk_rmse_mm": {
+      "thumb": 16.12,
+      "index": 26.08,
+      "middle": 15.93,
+      "ring": 17.88,
+      "pinky": 30.03
+    },
+    "local_valid": {
+      "thumb": {
+        "metacarpal": true,
+        "proximal": true,
+        "distal": true
+      },
+      "index": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "middle": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "ring": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "pinky": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      }
+    }
+  },
+  {
+    "sample": "T07-rotate-hand-flex",
+    "hand": "Left",
+    "cor": {
+      "thumb": {
+        "cmc": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "mcp": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "ip": {
+          "is_valid": true,
+          "sign": 1.0
+        }
+      },
+      "index": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "middle": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "ring": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      }
+    },
+    "angles": {
+      "thumb": {
+        "cmc": {
+          "fe": 37.639817513616336,
+          "aa": -19.81857492137032,
+          "is_valid": true
+        },
+        "mcp": {
+          "fe": -25.767451586975504,
+          "aa": null,
+          "is_valid": true
+        },
+        "ip": {
+          "fe": 12.965701646298225,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "index": {
+        "mcp": {
+          "fe": 39.98837870112251,
+          "aa": 6.5684230531203305,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 65.79215090629066,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 42.5203269511674,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "middle": {
+        "mcp": {
+          "fe": 61.39711198938704,
+          "aa": 0.24007229662081553,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 42.422682166491654,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 40.22461331998162,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "ring": {
+        "mcp": {
+          "fe": 65.04296876869115,
+          "aa": -13.24529228158676,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 34.12332464095161,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 30.431233802545552,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "fe": 64.34569336017113,
+          "aa": 10.947481054848936,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 29.682458121208107,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 80.25969084744646,
+          "aa": null,
+          "is_valid": true
+        }
+      }
+    },
+    "fk_rmse_mm": {
+      "thumb": 31.58,
+      "index": 12.33,
+      "middle": 10.53,
+      "ring": 11.65,
+      "pinky": 13.99
+    },
+    "local_valid": {
+      "thumb": {
+        "metacarpal": true,
+        "proximal": true,
+        "distal": true
+      },
+      "index": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "middle": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "ring": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "pinky": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      }
+    }
+  },
+  {
+    "sample": "T08-individual-finger",
+    "hand": "Left",
+    "cor": {
+      "thumb": {
+        "cmc": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "mcp": {
+          "is_valid": true,
+          "sign": 1.0
+        },
+        "ip": {
+          "is_valid": true,
+          "sign": 1.0
+        }
+      },
+      "index": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "middle": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "ring": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "pip": {
+          "is_valid": true,
+          "sign": -1.0
+        },
+        "dip": {
+          "is_valid": true,
+          "sign": -1.0
+        }
+      }
+    },
+    "angles": {
+      "thumb": {
+        "cmc": {
+          "fe": 2.566997178309381,
+          "aa": -18.605975693961145,
+          "is_valid": true
+        },
+        "mcp": {
+          "fe": -0.5176270761969537,
+          "aa": null,
+          "is_valid": true
+        },
+        "ip": {
+          "fe": -10.824692108112504,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "index": {
+        "mcp": {
+          "fe": 32.262934694858515,
+          "aa": 15.0,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 4.260143981005409,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 28.67101055901038,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "middle": {
+        "mcp": {
+          "fe": 82.284279564293,
+          "aa": 9.806511303049266,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 70.85191373126946,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 83.7757344442523,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "ring": {
+        "mcp": {
+          "fe": 88.95827967722566,
+          "aa": -8.698720438494394,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 70.12367230528403,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 68.13235183179076,
+          "aa": null,
+          "is_valid": true
+        }
+      },
+      "pinky": {
+        "mcp": {
+          "fe": 62.145340335109246,
+          "aa": -15.0,
+          "is_valid": true
+        },
+        "pip": {
+          "fe": 76.40873438923028,
+          "aa": null,
+          "is_valid": true
+        },
+        "dip": {
+          "fe": 78.18764290630502,
+          "aa": null,
+          "is_valid": true
+        }
+      }
+    },
+    "fk_rmse_mm": {
+      "thumb": 4.06,
+      "index": 24.78,
+      "middle": 7.07,
+      "ring": 6.64,
+      "pinky": 6.08
+    },
+    "local_valid": {
+      "thumb": {
+        "metacarpal": true,
+        "proximal": true,
+        "distal": true
+      },
+      "index": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "middle": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "ring": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      },
+      "pinky": {
+        "proximal": true,
+        "intermediate": true,
+        "distal": true
+      }
+    }
+  }
+]
