@@ -1,0 +1,9 @@
+# Exclude large notebook outputs and non-source files from GitHub Linguist language stats
+*.ipynb linguist-vendored
+*.html linguist-documentation
+*.tex linguist-documentation
+
+# Exclude Unity template/package/settings files from language stats (keep Assets/Scripts/ as C#)
+3D_hand_visualizer/Assets/TutorialInfo/** linguist-vendored
+3D_hand_visualizer/Packages/** linguist-vendored
+3D_hand_visualizer/ProjectSettings/** linguist-vendored
