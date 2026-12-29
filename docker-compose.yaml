@@ -32,5 +32,6 @@ services:
       - DISPLAY=${DISPLAY}
     devices:
       - /dev/video0:/dev/video0
+    network_mode: host
     command: ["uv", "run", "python", "main.py"]
     profiles: ["pipeline"]
