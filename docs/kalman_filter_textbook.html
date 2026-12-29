@@ -1,0 +1,2825 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      Giáo Trình Kalman Filter &amp; Extended Kalman Filter (0 → Pro)
+    </title>
+    <style>
+      :root {
+        --bg: #faf9f6;
+        --surface: #ffffff;
+        --surface-alt: #f3f1ec;
+        --ink: #1e293b;
+        --ink-muted: #526071;
+        --border: #e2dfd7;
+        --predict: #2563eb;
+        --predict-bg: #eff6ff;
+        --update: #0f766e;
+        --update-bg: #f0fdfa;
+        --warn: #b45309;
+        --warn-bg: #fffbeb;
+        --danger: #b91c1c;
+        --danger-bg: #fef2f2;
+        --code-bg: #0f172a;
+        --code-ink: #e2e8f0;
+        --accent: #4338ca;
+        --accent-soft: #eef2ff;
+        --radius: 10px;
+        --shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+        --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
+          serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        line-height: 1.72;
+        font-size: 16px;
+      }
+
+      /* Progress bar */
+      #progress-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 3px;
+        width: 0%;
+        background: linear-gradient(
+          90deg,
+          var(--predict),
+          var(--update),
+          var(--accent)
+        );
+        z-index: 1000;
+        transition: width 0.1s linear;
+      }
+
+      /* Layout */
+      .layout {
+        display: grid;
+        grid-template-columns: 290px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+
+      aside.toc {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        padding: 24px 18px 36px;
+      }
+
+      .toc-brand {
+        font-weight: 800;
+        font-size: 15px;
+        color: var(--accent);
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .toc-sub {
+        font-size: 12.5px;
+        color: var(--ink-muted);
+        margin-bottom: 18px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .toc nav a {
+        display: block;
+        padding: 7px 10px;
+        margin: 2px 0;
+        border-radius: 7px;
+        text-decoration: none;
+        color: var(--ink-muted);
+        font-size: 13.5px;
+        line-height: 1.35;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      .toc nav a:hover {
+        background: var(--surface-alt);
+        color: var(--ink);
+      }
+      .toc nav a.active {
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 650;
+      }
+      .toc nav a .ch-num {
+        display: inline-block;
+        min-width: 24px;
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      main {
+        max-width: 900px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 40px 36px 96px;
+      }
+
+      /* Hero */
+      header.hero {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 36px 38px;
+        box-shadow: var(--shadow);
+        margin-bottom: 40px;
+      }
+      .hero-tag {
+        display: inline-block;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 999px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+      }
+      header.hero h1 {
+        font-family: var(--font-serif);
+        font-size: 34px;
+        line-height: 1.22;
+        margin: 0 0 14px;
+        color: #0f172a;
+      }
+      header.hero p.lead {
+        font-size: 17px;
+        color: var(--ink-muted);
+        margin: 0 0 20px;
+      }
+      .hero-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 13px;
+      }
+      .pill {
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        color: var(--ink);
+      }
+
+      /* Chapters */
+      section.chapter {
+        margin-bottom: 58px;
+        scroll-margin-top: 22px;
+      }
+      .chapter-label {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 6px;
+      }
+      section.chapter h2 {
+        font-family: var(--font-serif);
+        font-size: 27px;
+        line-height: 1.28;
+        margin: 0 0 18px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid var(--border);
+        color: #0f172a;
+      }
+      section.chapter h3 {
+        font-size: 19px;
+        margin: 28px 0 10px;
+        color: #0f172a;
+      }
+      section.chapter h4 {
+        font-size: 15.5px;
+        margin: 18px 0 8px;
+        color: var(--ink);
+      }
+
+      p {
+        margin: 0 0 14px;
+      }
+      ul,
+      ol {
+        margin: 8px 0 16px;
+        padding-left: 24px;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+
+      /* Callouts */
+      .callout {
+        border-radius: var(--radius);
+        padding: 15px 18px;
+        margin: 18px 0;
+        border-left: 4px solid;
+        font-size: 15px;
+      }
+      .callout-title {
+        font-weight: 700;
+        font-size: 13.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 6px;
+      }
+      .callout.intuition {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+      }
+      .callout.intuition .callout-title {
+        color: var(--accent);
+      }
+      .callout.predict {
+        background: var(--predict-bg);
+        border-color: var(--predict);
+      }
+      .callout.predict .callout-title {
+        color: var(--predict);
+      }
+      .callout.update {
+        background: var(--update-bg);
+        border-color: var(--update);
+      }
+      .callout.update .callout-title {
+        color: var(--update);
+      }
+      .callout.warn {
+        background: var(--warn-bg);
+        border-color: var(--warn);
+      }
+      .callout.warn .callout-title {
+        color: var(--warn);
+      }
+      .callout.danger {
+        background: var(--danger-bg);
+        border-color: var(--danger);
+      }
+      .callout.danger .callout-title {
+        color: var(--danger);
+      }
+
+      /* Math blocks */
+      .math-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px 20px;
+        margin: 16px 0;
+        overflow-x: auto;
+        font-family: var(--font-serif);
+        font-size: 17.5px;
+        text-align: center;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+      }
+      .math-box.left {
+        text-align: left;
+        line-height: 2.05;
+      }
+      .math-box .eq-label {
+        float: right;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--ink-muted);
+        margin-top: 3px;
+      }
+      .frac {
+        display: inline-flex;
+        flex-direction: column;
+        vertical-align: middle;
+        text-align: center;
+        margin: 0 3px;
+        font-size: 0.92em;
+      }
+      .frac > span:first-child {
+        border-bottom: 1.3px solid currentColor;
+        padding: 0 4px 1px;
+      }
+      .frac > span:last-child {
+        padding: 1px 4px 0;
+      }
+      .mat {
+        display: inline-table;
+        vertical-align: middle;
+        border-left: 2px solid var(--ink);
+        border-right: 2px solid var(--ink);
+        border-radius: 3px;
+        padding: 2px 6px;
+        margin: 0 4px;
+        border-collapse: collapse;
+      }
+      .mat td {
+        padding: 2px 7px;
+        text-align: center;
+        font-size: 0.92em;
+      }
+      code {
+        font-family: var(--font-mono);
+        background: var(--surface-alt);
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 0.89em;
+      }
+      pre {
+        background: var(--code-bg);
+        color: var(--code-ink);
+        padding: 16px 18px;
+        border-radius: var(--radius);
+        overflow-x: auto;
+        font-family: var(--font-mono);
+        font-size: 13.5px;
+        line-height: 1.55;
+        margin: 14px 0 18px;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+        color: inherit;
+        font-size: inherit;
+      }
+
+      /* Tables */
+      table.data-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 16px 0 22px;
+        background: var(--surface);
+        border-radius: var(--radius);
+        overflow: hidden;
+        border: 1px solid var(--border);
+        font-size: 14.5px;
+      }
+      table.data-table th,
+      table.data-table td {
+        padding: 10px 13px;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        vertical-align: top;
+      }
+      table.data-table th {
+        background: var(--surface-alt);
+        font-weight: 700;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--ink);
+      }
+      table.data-table tr:last-child td {
+        border-bottom: none;
+      }
+      table.data-table td.num,
+      table.data-table th.num {
+        text-align: right;
+        font-family: var(--font-mono);
+      }
+
+      /* Derivation accordion / card */
+      .derivation {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 18px 22px;
+        margin: 18px 0;
+        box-shadow: var(--shadow);
+      }
+      .derivation-header {
+        font-weight: 750;
+        color: #0f172a;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .badge {
+        display: inline-block;
+        font-size: 11px;
+        font-family: var(--font-mono);
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 5px;
+        text-transform: uppercase;
+      }
+      .badge.math {
+        background: #e0e7ff;
+        color: #3730a3;
+      }
+      .badge.step {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .badge.ekf {
+        background: #ffedd5;
+        color: #9a3412;
+      }
+
+      /* Interactive labs */
+      .lab {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 20px 22px;
+        margin: 22px 0;
+        box-shadow: var(--shadow);
+      }
+      .lab-title {
+        font-weight: 800;
+        font-size: 15px;
+        color: var(--accent);
+        margin-bottom: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .lab-desc {
+        font-size: 13.5px;
+        color: var(--ink-muted);
+        margin-bottom: 14px;
+      }
+      .controls {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 12px 18px;
+        margin-bottom: 14px;
+        background: var(--surface-alt);
+        padding: 12px 14px;
+        border-radius: 8px;
+      }
+      .control-group label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12.8px;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .control-group label span.val {
+        font-family: var(--font-mono);
+        color: var(--accent);
+      }
+      .control-group input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+      }
+      .lab-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      button.btn {
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: 7px;
+        padding: 7px 13px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.15s;
+      }
+      button.btn:hover {
+        opacity: 0.9;
+      }
+      button.btn.secondary {
+        background: var(--surface-alt);
+        color: var(--ink);
+        border: 1px solid var(--border);
+      }
+      canvas.plot {
+        width: 100%;
+        height: auto;
+        display: block;
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+      .lab-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .stat-card {
+        background: var(--surface-alt);
+        border-radius: 8px;
+        padding: 9px 12px;
+        font-size: 12.5px;
+      }
+      .stat-card .stat-val {
+        font-family: var(--font-mono);
+        font-weight: 800;
+        font-size: 16px;
+        color: #0f172a;
+        display: block;
+        margin-top: 2px;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        font-size: 12.5px;
+        color: var(--ink-muted);
+        margin-top: 8px;
+      }
+      .legend i {
+        display: inline-block;
+        width: 12px;
+        height: 3px;
+        vertical-align: middle;
+        margin-right: 5px;
+        border-radius: 2px;
+      }
+
+      /* Quiz */
+      details.quiz {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px 16px;
+        margin: 10px 0;
+      }
+      details.quiz summary {
+        cursor: pointer;
+        font-weight: 650;
+        color: #0f172a;
+      }
+      details.quiz .answer {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px dashed var(--border);
+        font-size: 14.8px;
+        color: var(--ink-muted);
+      }
+
+      /* Two column grid */
+      .two-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 16px;
+        margin: 16px 0;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px 18px;
+      }
+      .card h4 {
+        margin-top: 0;
+      }
+
+      footer {
+        text-align: center;
+        font-size: 13px;
+        color: var(--ink-muted);
+        padding-top: 28px;
+        border-top: 1px solid var(--border);
+        margin-top: 40px;
+      }
+
+      /* Responsive */
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        aside.toc {
+          position: static;
+          height: auto;
+          border-right: none;
+          border-bottom: 1px solid var(--border);
+        }
+        main {
+          padding: 24px 18px 60px;
+        }
+        header.hero {
+          padding: 24px 20px;
+        }
+        header.hero h1 {
+          font-size: 26px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="progress-bar"></div>
+    <div class="layout">
+      <!-- SIDEBAR TOC -->
+      <aside class="toc">
+        <div class="toc-brand">Giáo Trình Thực Chiến</div>
+        <div class="toc-sub">
+          Kalman Filter &amp; Extended Kalman Filter<br />Từ số 0 → Hiểu sâu
+          toán &amp; ứng dụng
+        </div>
+        <nav id="toc-nav">
+          <a href="#ch0"
+            ><span class="ch-num">00</span> Nền tảng thống kê từ số 0</a
+          >
+          <a href="#ch1"
+            ><span class="ch-num">01</span> Trực giác Bayes &amp; Nhân 2
+            Gaussian</a
+          >
+          <a href="#ch2"
+            ><span class="ch-num">02</span> Kalman Filter 1D &amp; 2 cách chứng
+            minh</a
+          >
+          <a href="#ch3"
+            ><span class="ch-num">03</span> Ví dụ tính tay &amp; Mô phỏng
+            live</a
+          >
+          <a href="#ch4"
+            ><span class="ch-num">04</span> Kalman Filter nhiều chiều (Ma
+            trận)</a
+          >
+          <a href="#ch5"
+            ><span class="ch-num">05</span> Bản chất thống kê sâu &amp; Tuning
+            Q, R</a
+          >
+          <a href="#ch6"
+            ><span class="ch-num">06</span> Extended Kalman Filter (EKF)</a
+          >
+          <a href="#ch7"
+            ><span class="ch-num">07</span> Ứng dụng Digital Twin, Code &amp;
+            Bài tập</a
+          >
+        </nav>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <main>
+        <header class="hero">
+          <div class="hero-tag">0 → Pro · Offline Interactive Textbook</div>
+          <h1>
+            Kalman Filter &amp; Extended Kalman Filter: Từ Bản Chất Thống Kê Đến
+            Ứng Dụng Digital Twin
+          </h1>
+          <p class="lead">
+            Giáo trình tự học đầy đủ từ số 0 — không giả định bạn đã biết xác
+            suất, ma trận hay đạo hàm riêng. Mỗi công thức đều được giải thích
+            <strong>tại sao tồn tại</strong>,
+            <strong>chứng minh từng bước (derivation)</strong>,
+            <strong>tính tay bằng số thật</strong> và có
+            <strong>phòng thí nghiệm tương tác trực tiếp</strong> ngay trong
+            trang này.
+          </p>
+          <div class="hero-meta">
+            <span class="pill">⏱ Thời gian đọc: ~60 phút</span>
+            <span class="pill"
+              >🎯 Ví dụ xuyên suốt: Góc khớp ngón tay (MediaPipe → Unity)</span
+            >
+            <span class="pill">🧪 3 bộ mô phỏng tương tác offline</span>
+            <span class="pill">🐍 Code Python sẵn sàng dùng</span>
+          </div>
+        </header>
+
+        <!-- ================================================================ -->
+        <!-- CHAPTER 0 -->
+        <!-- ================================================================ -->
+        <section class="chapter" id="ch0">
+          <div class="chapter-label">Chương 0 · Xây nền móng</div>
+          <h2>Nền Tảng Thống Kê Từ Số 0 (Trước Khi Chạm Tới Kalman)</h2>
+
+          <p>
+            Tại sao người ta cần Kalman Filter? Vì
+            <strong>thế giới thật luôn có sai số</strong>. Khi bạn giữ ngón trỏ
+            đứng yên ở đúng <code>30°</code>, MediaPipe vẫn báo nhảy loạn:
+            <code>28.4°</code>, <code>31.9°</code>, <code>29.1°</code>,
+            <code>33.2°</code>. Đó không phải là "một con số sai", mà là một
+            <strong>biến ngẫu nhiên (random variable)</strong>.
+          </p>
+
+          <h3>0.1. Biến ngẫu nhiên, Kỳ vọng (Mean) và Phương sai (Variance)</h3>
+          <p>
+            Giả sử bạn đo góc <code>index_mcp_fe</code> liên tiếp <em>N</em> lần
+            khi tay đứng yên: <i>z</i><sub>1</sub>, <i>z</i><sub>2</sub>, …,
+            <i>z</i><sub>N</sub>.
+          </p>
+
+          <div class="two-col">
+            <div class="card">
+              <h4>1. Kỳ vọng — Mean (μ)</h4>
+              <p>
+                Giá trị "trung tâm" đại diện cho niềm tin tốt nhất của bạn về
+                giá trị thật.
+              </p>
+              <div class="math-box">
+                μ = 𝔼[X] =
+                <span class="frac"><span>1</span><span>N</span></span> ∑ z<sub
+                  >i</sub
+                >
+              </div>
+              <p style="font-size: 13.8px; color: var(--ink-muted); margin: 0">
+                Ví dụ: đo <code>[28, 30, 32]</code> → <strong>μ = 30°</strong>.
+              </p>
+            </div>
+            <div class="card">
+              <h4>2. Phương sai — Variance (σ²)</h4>
+              <p>
+                Đo mức độ <strong>phân tán / thiếu tự tin</strong> quanh giá trị
+                trung tâm μ.
+              </p>
+              <div class="math-box">σ² = Var(X) = 𝔼[(X − μ)²]</div>
+              <p style="font-size: 13.8px; color: var(--ink-muted); margin: 0">
+                <strong>σ² nhỏ</strong> = rất tự tin (đồ thị nhọn).
+                <strong>σ² lớn</strong> = rất mơ hồ (đồ thị bẹt).
+              </p>
+            </div>
+          </div>
+
+          <p>
+            <strong>Độ lệch chuẩn (Standard Deviation)</strong> đơn giản là căn
+            bậc hai của phương sai: <strong>σ = √σ²</strong>. Lý do ta thích σ
+            khi đọc kết quả là vì nó có <strong>cùng đơn vị</strong> với phép đo
+            (độ <code>°</code> hoặc mét <code>m</code>), trong khi phương sai σ²
+            có đơn vị là bình phương (<code>°²</code> hoặc <code>m²</code>) —
+            nhưng lại cực kỳ tiện khi cộng/nhân trong đại số!
+          </p>
+
+          <div class="callout intuition">
+            <div class="callout-title">
+              Quy tắc vàng #1 cần nhớ suốt giáo trình
+            </div>
+            Khi 2 nguồn nhiễu <strong>độc lập</strong> cộng vào nhau (ví dụ: sai
+            số dự đoán + sai số do tay rung bất ngờ),
+            <strong>phương sai CỘNG trực tiếp</strong>:
+            <code>Var(X + Y) = Var(X) + Var(Y)</code>. Đó chính là lý do xuất
+            hiện dòng <code>P⁻ = P + Q</code> trong Kalman Filter!
+          </div>
+
+          <h3>0.2. Phân phối chuẩn (Gaussian / Normal Distribution)</h3>
+          <p>
+            Khi sai số đến từ rất nhiều yếu tố nhỏ cộng lại (ánh sáng, nhiễu cảm
+            biến camera, sai số lượng tử hóa pixel, rung tay sinh học…), theo
+            <strong>Định lý Giới hạn Trung tâm (Central Limit Theorem)</strong>,
+            sai số đó thường hội tụ về hình chuông <strong>Gaussian</strong>, ký
+            hiệu <strong>X ~ 𝒩(μ, σ²)</strong>:
+          </p>
+
+          <div class="math-box">
+            p(x) =
+            <span class="frac"><span>1</span><span>√(2πσ²)</span></span> ·
+            exp&#8289;(−<span class="frac"
+              ><span>(x − μ)²</span><span>2σ²</span></span
+            >)
+            <span class="eq-label">(0.1)</span>
+          </div>
+
+          <p>Hãy đọc "ngôn ngữ" của phương trình (0.1) chứ đừng chỉ học vẹt:</p>
+          <ul>
+            <li>
+              <code>1 / √(2πσ²)</code> chỉ là
+              <strong>hằng số chuẩn hóa</strong> đảm bảo tổng diện tích dưới
+              đường cong bằng đúng <code>1</code> (100% xác suất).
+            </li>
+            <li>
+              Linh hồn của Gaussian nằm ở số mũ:
+              <strong>−(x − μ)² / (2σ²)</strong>. Càng xa μ thì xác suất giảm
+              theo hàm mũ bình phương.
+            </li>
+            <li>
+              <strong>Quy tắc 68–95–99.7:</strong> khoảng
+              <strong>68%</strong> giá trị rơi vào <code>μ ± 1σ</code>,
+              <strong>95%</strong> vào <code>μ ± 2σ</code>,
+              <strong>99.7%</strong> vào <code>μ ± 3σ</code>.
+            </li>
+          </ul>
+
+          <h3>
+            0.3. Hiệp phương sai (Covariance) — Mối liên hệ giữa 2 đại lượng
+          </h3>
+          <p>
+            Giả sử ta theo dõi cả <strong>góc khớp θ</strong> và
+            <strong>vận tốc góc ω = θ̇</strong>. Nếu tôi biết <code>ω</code> đang
+            dương rất lớn (ngón tay đang gập nhanh), thì chắc chắn một lát sau
+            <code>θ</code> cũng sẽ tăng lớn.
+            <strong>Hiệp phương sai (Covariance)</strong> đo mức độ "đi cùng
+            nhau" của 2 biến ngẫu nhiên <i>X</i> và <i>Y</i>:
+          </p>
+
+          <div class="math-box">
+            Cov(X, Y) = 𝔼[(X − μ<sub>x</sub>)(Y − μ<sub>y</sub>)]
+            <span class="eq-label">(0.2)</span>
+          </div>
+
+          <ul>
+            <li>
+              <strong>Cov &gt; 0:</strong> X tăng thì Y có xu hướng tăng theo.
+            </li>
+            <li><strong>Cov &lt; 0:</strong> X tăng thì Y có xu hướng giảm.</li>
+            <li>
+              <strong>Cov = 0:</strong> Không có tương quan tuyến tính (và nếu
+              cùng là Gaussian thì chúng <em>hoàn toàn độc lập</em>).
+            </li>
+            <li>Đặc biệt: <strong>Cov(X, X) = Var(X) = σ²</strong>!</li>
+          </ul>
+
+          <p>
+            Khi gom nhiều biến thành vector
+            <strong>x = [θ, ω]<sup>T</sup></strong
+            >, ta gom mọi phương sai &amp; hiệp phương sai vào
+            <strong>Ma trận Hiệp phương sai (Covariance Matrix) P</strong>:
+          </p>
+
+          <div class="math-box">
+            P =
+            <table class="mat">
+              <tr>
+                <td>Var(θ)</td>
+                <td>Cov(θ, ω)</td>
+              </tr>
+              <tr>
+                <td>Cov(ω, θ)</td>
+                <td>Var(ω)</td>
+              </tr>
+            </table>
+            <span class="eq-label">(0.3)</span>
+          </div>
+
+          <p style="font-size: 14.5px; color: var(--ink-muted)">
+            Ma trận <code>P</code> luôn <strong>đối xứng</strong> (vì
+            <code>Cov(θ,ω) = Cov(ω,θ)</code>) và
+            <strong>nửa xác định dương</strong> (phương sai trên đường chéo
+            không bao giờ âm).
+            <strong
+              >Đây chính là trái tim của Kalman Filter nhiều chiều ở Chương
+              4!</strong
+            >
+          </p>
+
+          <div class="callout warn">
+            <div class="callout-title">
+              Tại sao Kalman Filter cực kỳ yêu Gaussian?
+            </div>
+            Vì Gaussian có <strong>3 siêu năng lực toán học hiếm có</strong>:
+            <ol style="margin-bottom: 0">
+              <li>
+                <strong>Chỉ cần đúng 2 con số</strong> (μ, σ²) là mô tả trọn vẹn
+                toàn bộ hình dạng vô hạn của phân phối.
+              </li>
+              <li>
+                <strong>Phép biến đổi tuyến tính giữ nguyên Gaussian:</strong>
+                nếu đầu vào Gaussian, qua <code>aX + b</code> vẫn là Gaussian!
+              </li>
+              <li>
+                <strong>Tích của 2 Gaussian vẫn là một Gaussian</strong> (nhưng
+                hẹp hơn, tức tự tin hơn!).
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- CHAPTER 1 -->
+        <!-- ================================================================ -->
+        <section class="chapter" id="ch1">
+          <div class="chapter-label">Chương 1 · Trái tim xác suất</div>
+          <h2>Trực Giác Bayes: Khi Hai Đường Cong Gaussian Gặp Nhau</h2>
+
+          <p>
+            Định lý Bayes nghe có vẻ đáng sợ, nhưng ý nghĩa cực kỳ đời thường:
+            <strong>Niềm tin mới = Niềm tin cũ × Bằng chứng mới</strong>.
+          </p>
+
+          <div class="math-box">
+            p(x | z) =
+            <span class="frac"
+              ><span>p(z | x) · p(x)</span><span>p(z)</span></span
+            >
+            &nbsp;&nbsp;∝&nbsp;&nbsp; p(z | x) · p(x)
+            <span class="eq-label">(1.1)</span>
+          </div>
+
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ký hiệu</th>
+                <th>Tên tiếng Anh</th>
+                <th>Ý nghĩa trong bài toán ngón tay của bạn</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>p(x)</code></td>
+                <td><strong>Prior</strong> (Tiên nghiệm)</td>
+                <td>
+                  Dự đoán của mô hình trước khi nhìn camera:
+                  <em>"Tôi đoán góc hiện tại quanh μ₁ với độ bất định σ₁²"</em>
+                </td>
+              </tr>
+              <tr>
+                <td><code>p(z | x)</code></td>
+                <td><strong>Likelihood</strong> (Khả dĩ)</td>
+                <td>
+                  Bằng chứng từ MediaPipe:
+                  <em>"Camera đo được z = μ₂ với độ nhiễu σ₂²"</em>
+                </td>
+              </tr>
+              <tr>
+                <td><code>p(x | z)</code></td>
+                <td><strong>Posterior</strong> (Hậu nghiệm)</td>
+                <td>
+                  <strong>Kết quả tốt nhất</strong> sau khi dung hợp cả dự đoán
+                  lẫn camera!
+                </td>
+              </tr>
+              <tr>
+                <td><code>p(z)</code></td>
+                <td>Evidence</td>
+                <td>
+                  Chỉ là hằng số chuẩn hóa giúp diện tích Posterior = 1 (không
+                  phụ thuộc <code>x</code>, nên ta bỏ qua khi nhân!).
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- FULL DERIVATION: PRODUCT OF TWO GAUSSIANS -->
+          <div class="derivation">
+            <div class="derivation-header">
+              <span class="badge math">Derivation 1</span>
+              Chứng minh từng bước: Tích của 2 Gaussian = 1 Gaussian mới
+            </div>
+            <p>
+              Giả sử <strong>Prior</strong> là <code>𝒩(μ₁, σ₁²)</code> và
+              <strong>Likelihood</strong> là <code>𝒩(μ₂, σ₂²)</code>. Khi nhân
+              hai hàm mũ lại, ta <strong>cộng hai số mũ</strong> (và lờ đi mọi
+              hằng số không chứa <code>x</code>):
+            </p>
+            <div class="math-box left">
+              log p(x | z) = −<span class="frac"
+                ><span>1</span><span>2</span></span
+              >
+              [
+              <span class="frac"><span>(x − μ₁)²</span><span>σ₁²</span></span> +
+              <span class="frac"><span>(x − μ₂)²</span><span>σ₂²</span></span>
+              ] + const<br />
+              Bung bình phương và gom theo bậc của <i>x</i>:<br />
+              = −<span class="frac"><span>1</span><span>2</span></span> [ (<span
+                class="frac"
+                ><span>1</span><span>σ₁²</span></span
+              >
+              + <span class="frac"><span>1</span><span>σ₂²</span></span
+              >) x² − 2(<span class="frac"
+                ><span>μ₁</span><span>σ₁²</span></span
+              >
+              + <span class="frac"><span>μ₂</span><span>σ₂²</span></span
+              >) x ] + const
+            </div>
+            <p>
+              So sánh trực tiếp với dạng chuẩn của một Gaussian
+              <code>𝒩(μ_new, σ_new²)</code>:
+              <code>−½ [ (1/σ_new²) x² − 2 (μ_new/σ_new²) x ] + const</code>.
+              Đồng nhất hệ số của <code>x²</code> và <code>x</code> ta thu được
+              <strong>ngay lập tức</strong>:
+            </p>
+            <div class="math-box left">
+              <strong>(1) Hệ số x²:</strong> &nbsp;
+              <span class="frac"
+                ><span>1</span><span>σ<sub>new</sub>²</span></span
+              >
+              = <span class="frac"><span>1</span><span>σ₁²</span></span> +
+              <span class="frac"><span>1</span><span>σ₂²</span></span>
+              &nbsp;⇒&nbsp;
+              <strong
+                >σ<sub>new</sub>² =
+                <span class="frac"
+                  ><span>σ₁² · σ₂²</span><span>σ₁² + σ₂²</span></span
+                ></strong
+              ><br />
+              <strong>(2) Hệ số x:</strong> &nbsp;
+              <span class="frac"
+                ><span>μ<sub>new</sub></span
+                ><span>σ<sub>new</sub>²</span></span
+              >
+              = <span class="frac"><span>μ₁</span><span>σ₁²</span></span> +
+              <span class="frac"><span>μ₂</span><span>σ₂²</span></span>
+              &nbsp;⇒&nbsp;
+              <strong
+                >μ<sub>new</sub> =
+                <span class="frac"
+                  ><span>σ₂² μ₁ + σ₁² μ₂</span><span>σ₁² + σ₂²</span></span
+                ></strong
+              >
+            </div>
+            <p style="margin-bottom: 0">
+              <strong>Phép màu toán học:</strong> nhìn công thức (1) theo "độ
+              chính xác" (<em>precision</em> = <code>1/σ²</code>):
+              <strong>precision<sub>new</sub> = precision₁ + precision₂</strong
+              >. Vì cả hai đều dương nên
+              <strong>σ<sub>new</sub>² luôn nhỏ hơn CẢ σ₁² lẫn σ₂²</strong>! Tức
+              là kết hợp 2 nguồn thông tin <em>độc lập</em> không bao giờ làm
+              bạn kém tự tin hơn — kể cả khi một cảm biến khá tệ!
+            </p>
+          </div>
+
+          <!-- INTERACTIVE LAB 1: BAYES GAUSSIAN FUSION -->
+          <div class="lab" id="lab-bayes">
+            <div class="lab-title">
+              <span
+                >🧪 Phòng Thí Nghiệm 1: Nhân 2 Đường Cong Gaussian (Bayes
+                Fusion)</span
+              >
+            </div>
+            <div class="lab-desc">
+              Kéo các thanh trượt để xem <strong>Posterior (xanh lá)</strong> tự
+              động nghiêng về phía nguồn thông tin tự tin hơn (σ nhỏ hơn) và
+              <strong>luôn nhọn hơn cả hai</strong>!
+            </div>
+            <div class="controls">
+              <div class="control-group">
+                <label
+                  >Prior μ₁ (Dự đoán)
+                  <span class="val" id="b-mu1-val">30.0°</span></label
+                >
+                <input
+                  type="range"
+                  id="b-mu1"
+                  min="0"
+                  max="60"
+                  step="0.5"
+                  value="30"
+                />
+              </div>
+              <div class="control-group">
+                <label
+                  >Prior σ₁ (Độ mơ hồ)
+                  <span class="val" id="b-s1-val">3.0°</span></label
+                >
+                <input
+                  type="range"
+                  id="b-s1"
+                  min="0.8"
+                  max="10"
+                  step="0.2"
+                  value="3"
+                />
+              </div>
+              <div class="control-group">
+                <label
+                  >Sensor μ₂ (MediaPipe)
+                  <span class="val" id="b-mu2-val">38.0°</span></label
+                >
+                <input
+                  type="range"
+                  id="b-mu2"
+                  min="0"
+                  max="60"
+                  step="0.5"
+                  value="38"
+                />
+              </div>
+              <div class="control-group">
+                <label
+                  >Sensor σ₂ (Độ nhiễu)
+                  <span class="val" id="b-s2-val">5.0°</span></label
+                >
+                <input
+                  type="range"
+                  id="b-s2"
+                  min="0.8"
+                  max="10"
+                  step="0.2"
+                  value="5"
+                />
+              </div>
+            </div>
+            <canvas
+              class="plot"
+              id="canvas-bayes"
+              width="820"
+              height="270"
+            ></canvas>
+            <div class="legend">
+              <span><i style="background: #2563eb"></i>Prior 𝒩(μ₁, σ₁²)</span>
+              <span
+                ><i style="background: #d97706"></i>Likelihood 𝒩(μ₂, σ₂²)</span
+              >
+              <span
+                ><i style="background: #0f766e"></i>Posterior 𝒩(μ_new,
+                σ_new²)</span
+              >
+            </div>
+            <div class="lab-stats">
+              <div class="stat-card">
+                Kalman Gain K = σ₁²/(σ₁²+σ₂²)<span
+                  class="stat-val"
+                  id="b-stat-k"
+                  >0.265</span
+                >
+              </div>
+              <div class="stat-card">
+                Posterior μ_new<span class="stat-val" id="b-stat-mu"
+                  >32.12°</span
+                >
+              </div>
+              <div class="stat-card">
+                Posterior σ_new<span class="stat-val" id="b-stat-s">2.57°</span>
+              </div>
+              <div class="stat-card">
+                So với σ nhỏ nhất<span class="stat-val" id="b-stat-gain"
+                  >Nhỏ hơn 14%</span
+                >
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- CHAPTER 2 -->
+        <!-- ================================================================ -->
+        <section class="chapter" id="ch2">
+          <div class="chapter-label">Chương 2 · Trái tim thuật toán</div>
+          <h2>Bộ Lọc Kalman 1D Từ Số 0 (Và 2 Cách Chứng Minh Độc Lập)</h2>
+
+          <p>
+            Đặt <code>K = σ₁² / (σ₁² + σ₂²)</code> vào công thức Posterior của
+            Chương 1! Hãy xem chuyện gì xảy ra:
+          </p>
+
+          <div class="math-box left">
+            μ<sub>new</sub> =
+            <span class="frac"
+              ><span>σ₂² μ₁ + σ₁² μ₂</span><span>σ₁² + σ₂²</span></span
+            >
+            = μ₁ +
+            <span class="frac"><span>σ₁²</span><span>σ₁² + σ₂²</span></span> (μ₂
+            − μ₁) = <strong>μ₁ + K · (μ₂ − μ₁)</strong><br />
+            σ<sub>new</sub>² =
+            <span class="frac"><span>σ₂²</span><span>σ₁² + σ₂²</span></span> ·
+            σ₁² = <strong>(1 − K) · σ₁²</strong>
+          </div>
+
+          <p>
+            <strong>Chúc mừng bạn!</strong> Bạn vừa tự tay chứng minh xong
+            <strong>toàn bộ phương trình Update của Kalman Filter</strong>. Bây
+            giờ chỉ cần đổi tên biến sang ký hiệu chuẩn quốc tế:
+          </p>
+
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ký hiệu Chương 1</th>
+                <th>Ký hiệu Kalman</th>
+                <th>Ý nghĩa</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>μ₁</code></td>
+                <td>
+                  <code>x̂<sub>k</sub><sup>−</sup></code>
+                </td>
+                <td>
+                  Giá trị dự đoán (Prior) tại bước <i>k</i> (dấu
+                  <code>−</code> nghĩa là <em>trước khi</em> thấy cảm biến)
+                </td>
+              </tr>
+              <tr>
+                <td><code>σ₁²</code></td>
+                <td>
+                  <code>P<sub>k</sub><sup>−</sup></code>
+                </td>
+                <td>Phương sai (độ bất định) của dự đoán</td>
+              </tr>
+              <tr>
+                <td><code>μ₂</code></td>
+                <td>
+                  <code>z<sub>k</sub></code>
+                </td>
+                <td>
+                  Giá trị cảm biến đo được tại bước <i>k</i> (ví dụ MediaPipe)
+                </td>
+              </tr>
+              <tr>
+                <td><code>σ₂²</code></td>
+                <td><code>R</code></td>
+                <td>Phương sai nhiễu đo (Measurement Noise Variance)</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>μ<sub>new</sub></code>
+                </td>
+                <td>
+                  <code>x̂<sub>k</sub></code>
+                </td>
+                <td>
+                  Giá trị ước lượng cuối cùng (Posterior) tại bước <i>k</i>
+                </td>
+              </tr>
+              <tr>
+                <td><code>σ<sub>new</sub>²</code></td>
+                <td>
+                  <code>P<sub>k</sub></code>
+                </td>
+                <td>Phương sai hậu nghiệm sau khi cập nhật</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3>2.1. Vòng lặp 2 pha của Kalman Filter 1D</h3>
+          <div class="two-col">
+            <div class="callout predict" style="margin: 0">
+              <div class="callout-title">Pha 1 · PREDICT (Dự đoán)</div>
+              <p style="font-size: 14.2px">
+                Chuyển trạng thái từ bước <code>k−1</code> sang
+                <code>k</code> bằng mô hình vật lý (với hệ số <code>F</code>) và
+                cộng thêm nhiễu mô hình <code>Q</code>:
+              </p>
+              <div class="math-box" style="font-size: 15.5px; margin: 8px 0 0">
+                x̂<sub>k</sub><sup>−</sup> = F · x̂<sub>k−1</sub><br />
+                P<sub>k</sub><sup>−</sup> = F² · P<sub>k−1</sub> + Q
+              </div>
+              <p
+                style="
+                  font-size: 13px;
+                  color: var(--ink-muted);
+                  margin: 8px 0 0;
+                "
+              >
+                Với mô hình giữ góc đứng yên: <code>F = 1</code>, nên
+                <code>x̂⁻ = x̂</code> và <code>P⁻ = P + Q</code>.
+              </p>
+            </div>
+            <div class="callout update" style="margin: 0">
+              <div class="callout-title">Pha 2 · UPDATE (Cập nhật)</div>
+              <p style="font-size: 14.2px">
+                Khi có số đo <code>z<sub>k</sub></code> từ MediaPipe (mô hình đo
+                <code>z = Hx + v</code>, thường <code>H = 1</code>):
+              </p>
+              <div class="math-box" style="font-size: 15.5px; margin: 8px 0 0">
+                K<sub>k</sub> =
+                <span class="frac"
+                  ><span>P<sub>k</sub><sup>−</sup></span
+                  ><span>P<sub>k</sub><sup>−</sup> + R</span></span
+                ><br />
+                x̂<sub>k</sub> = x̂<sub>k</sub><sup>−</sup> + K<sub>k</sub> (z<sub
+                  >k</sub
+                >
+                − x̂<sub>k</sub><sup>−</sup>)<br />
+                P<sub>k</sub> = (1 − K<sub>k</sub>) P<sub>k</sub><sup>−</sup>
+              </div>
+            </div>
+          </div>
+
+          <!-- DERIVATION 2: MINIMUM VARIANCE / MMSE -->
+          <div class="derivation">
+            <div class="derivation-header">
+              <span class="badge math">Derivation 2</span>
+              Chứng minh độc lập: Tại sao K = P⁻ / (P⁻ + R) là TỐI ƯU TUYỆT ĐỐI?
+            </div>
+            <p>
+              Không cần dùng Bayes! Giả sử ta viết bộ lọc tuyến tính bất kỳ:
+              <code
+                >x̂<sub>k</sub> = x̂<sub>k</sub><sup>−</sup> + K (z<sub>k</sub> −
+                x̂<sub>k</sub><sup>−</sup>)</code
+              >. Ta muốn tìm con số <code>K</code> sao cho
+              <strong>sai số bình phương trung bình</strong>
+              <code>P<sub>k</sub> = 𝔼[(x<sub>k</sub> − x̂<sub>k</sub>)²]</code>
+              là <strong>NHỎ NHẤT</strong>.
+            </p>
+            <p>
+              Đặt sai số dự đoán
+              <code>e⁻ = x<sub>k</sub> − x̂<sub>k</sub><sup>−</sup></code>
+              (phương sai <code>P⁻</code>) và nhiễu đo
+              <code>v = z<sub>k</sub> − x<sub>k</sub></code> (phương sai
+              <code>R</code>, độc lập với <code>e⁻</code>). Khi đó:
+            </p>
+            <div class="math-box left">
+              x<sub>k</sub> − x̂<sub>k</sub> = x<sub>k</sub> − x̂<sub>k</sub
+              ><sup>−</sup> − K(x<sub>k</sub> + v − x̂<sub>k</sub><sup>−</sup>) =
+              <strong>(1 − K) e⁻ − K v</strong><br />
+              Lấy phương sai hai vế (vì e⁻ và v độc lập nên tích chéo 𝔼[e⁻v] =
+              0):<br />
+              P<sub>k</sub>(K) =
+              <strong>(1 − K)² P⁻ + K² R</strong> &nbsp;&nbsp;<em
+                >(đây chính là Joseph Form dạng 1D!)</em
+              ><br />
+              Lấy đạo hàm theo <i>K</i> và cho bằng 0 để tìm cực tiểu:<br />
+              <span class="frac"
+                ><span>dP<sub>k</sub></span
+                ><span>dK</span></span
+              >
+              = −2(1 − K)P⁻ + 2KR = 0 &nbsp;⇒&nbsp; K(P⁻ + R) = P⁻<br />
+              <strong
+                >⇒ K* =
+                <span class="frac"
+                  ><span>P⁻</span><span>P⁻ + R</span></span
+                ></strong
+              >
+            </div>
+            <p style="margin-bottom: 0">
+              Đạo hàm bậc hai <code>d²P/dK² = 2(P⁻ + R) &gt; 0</code> nên đây
+              chắc chắn là <strong>cực tiểu toàn cục (global minimum)</strong>!
+              Và khi thay <code>K*</code> ngược vào
+              <code>(1 − K)² P⁻ + K² R</code>, ta thu lại đúng
+              <code>P<sub>k</sub> = (1 − K*) P⁻</code>!
+            </p>
+          </div>
+
+          <div class="callout intuition">
+            <div class="callout-title">Đọc vị Kalman Gain K trong 3 giây</div>
+            <ul>
+              <li>
+                <strong>K → 0</strong> (khi <code>R ≫ P⁻</code>, camera cực
+                nhiễu): <code>x̂<sub>k</sub> ≈ x̂<sub>k</sub><sup>−</sup></code> →
+                <strong>lờ camera đi, tin mô hình</strong> (rất mượt).
+              </li>
+              <li>
+                <strong>K → 1</strong> (khi <code>R ≪ P⁻</code>, camera siêu xịn
+                hoặc vừa mất dấu lâu):
+                <code>x̂<sub>k</sub> ≈ z<sub>k</sub></code> →
+                <strong>tin hoàn toàn vào camera</strong> (bám cực nhanh).
+              </li>
+              <li>
+                <strong>K = 0.5</strong> (khi <code>P⁻ = R</code>): chia đôi
+                niềm tin 50/50!
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- CHAPTER 3 -->
+        <!-- ================================================================ -->
+        <section class="chapter" id="ch3">
+          <div class="chapter-label">Chương 3 · Thực hành bằng số thật</div>
+          <h2>
+            Ví Dụ Tính Tay Đầy Đủ &amp; Bộ Mô Phỏng Live (Raw vs FIR-3 vs
+            Kalman)
+          </h2>
+
+          <h3>3.1. Tính tay 4 frame góc khớp <code>index_mcp_fe</code></h3>
+          <p>
+            Thiết lập: <code>x̂₀ = 30°</code>, <code>P₀ = 4</code> (độ lệch chuẩn
+            ±2°), <code>Q = 1</code>, <code>R = 4</code> (MediaPipe rung ±2°).
+          </p>
+
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Frame</th>
+                <th class="num">z<sub>k</sub> (đo)</th>
+                <th class="num">x̂⁻ (Predict)</th>
+                <th class="num">P⁻ = P+Q</th>
+                <th class="num">K = P⁻/(P⁻+R)</th>
+                <th class="num">Innovation (z−x̂⁻)</th>
+                <th class="num">x̂<sub>k</sub> (Final)</th>
+                <th class="num">P<sub>k</sub> = (1−K)P⁻</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>0 (Khởi tạo)</td>
+                <td class="num">—</td>
+                <td class="num">—</td>
+                <td class="num">—</td>
+                <td class="num">—</td>
+                <td class="num">—</td>
+                <td class="num"><strong>30.00°</strong></td>
+                <td class="num">4.00</td>
+              </tr>
+              <tr>
+                <td>1</td>
+                <td class="num">35.00°</td>
+                <td class="num">30.00°</td>
+                <td class="num">5.00</td>
+                <td class="num">0.556</td>
+                <td class="num">+5.00°</td>
+                <td class="num"><strong>32.78°</strong></td>
+                <td class="num">2.22</td>
+              </tr>
+              <tr>
+                <td>2 (nhiễu vọt)</td>
+                <td class="num">38.00°</td>
+                <td class="num">32.78°</td>
+                <td class="num">3.22</td>
+                <td class="num">0.446</td>
+                <td class="num">+5.22°</td>
+                <td class="num"><strong>35.11°</strong></td>
+                <td class="num">1.78</td>
+              </tr>
+              <tr>
+                <td>3 (nhiễu tụt)</td>
+                <td class="num">31.00°</td>
+                <td class="num">35.11°</td>
+                <td class="num">2.78</td>
+                <td class="num">0.410</td>
+                <td class="num">−4.11°</td>
+                <td class="num"><strong>33.42°</strong></td>
+                <td class="num">1.64</td>
+              </tr>
+              <tr>
+                <td>4 (mất tay!)</td>
+                <td class="num"><em>None</em></td>
+                <td class="num">33.42°</td>
+                <td class="num">2.64</td>
+                <td class="num"><em>skip</em></td>
+                <td class="num"><em>—</em></td>
+                <td class="num"><strong>33.42°</strong></td>
+                <td class="num">2.64</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p>
+            <strong>Quan sát cực hay:</strong> biên độ dao động đầu vào là
+            <code>38 − 31 = 7°</code>, nhưng qua Kalman chỉ còn
+            <code>2.33°</code>. Và ở <strong>Frame 4 (occlusion)</strong>, ta
+            <em>không</em> cần giá trị giả — chỉ bỏ qua Update, giữ dự đoán
+            mượt, còn <code>P</code> tự tăng lên <code>2.64</code>
+            để báo hiệu *"tôi đang đoán mò dần, khi tay hiện lại tôi sẽ tin
+            camera nhiều hơn!"*
+          </p>
+
+          <!-- INTERACTIVE LAB 2: 1D KF SIMULATOR -->
+          <div class="lab" id="lab-kf">
+            <div class="lab-title">
+              <span
+                >🧪 Phòng Thí Nghiệm 2: So sánh Raw MediaPipe vs FIR-3 vs Kalman
+                Filter 1D</span
+              >
+            </div>
+            <div class="lab-desc">
+              Mô phỏng 120 frame cử chỉ gập–duỗi ngón trỏ (có cả đoạn giữ yên,
+              gập nhanh và mất tay/occlusion). Thử kéo <strong>Q</strong> và
+              <strong>R</strong> để tự cảm nhận đánh đổi giữa
+              <em>độ mượt</em> và <em>độ trễ (lag)</em>!
+            </div>
+            <div class="controls">
+              <div class="control-group">
+                <label
+                  >Process noise Q
+                  <span class="val" id="kf-q-val">1.0</span></label
+                >
+                <input
+                  type="range"
+                  id="kf-q"
+                  min="0.05"
+                  max="15"
+                  step="0.05"
+                  value="1.0"
+                />
+              </div>
+              <div class="control-group">
+                <label
+                  >Measurement noise R
+                  <span class="val" id="kf-r-val">9.0</span></label
+                >
+                <input
+                  type="range"
+                  id="kf-r"
+                  min="0.5"
+                  max="40"
+                  step="0.5"
+                  value="9.0"
+                />
+              </div>
+              <div class="control-group">
+                <label
+                  >Độ rung MediaPipe (σ)
+                  <span class="val" id="kf-n-val">3.5°</span></label
+                >
+                <input
+                  type="range"
+                  id="kf-n"
+                  min="0.5"
+                  max="10"
+                  step="0.5"
+                  value="3.5"
+                />
+              </div>
+            </div>
+            <div class="lab-buttons">
+              <button class="btn" id="kf-regen">🎲 Tạo nhiễu mới</button>
+              <button class="btn secondary" id="kf-occ">
+                🕳️ Bật/Tắt Occlusion (frame 70–85)
+              </button>
+              <button class="btn secondary" id="kf-preset-smooth">
+                Preset: Siêu mượt
+              </button>
+              <button class="btn secondary" id="kf-preset-fast">
+                Preset: Siêu nhạy
+              </button>
+            </div>
+            <canvas
+              class="plot"
+              id="canvas-kf"
+              width="820"
+              height="310"
+            ></canvas>
+            <div class="legend">
+              <span
+                ><i style="background: #0f172a"></i>Góc thật (Ground
+                Truth)</span
+              >
+              <span
+                ><i
+                  style="background: #94a3b8; height: 4px; border-radius: 4px"
+                ></i
+                >MediaPipe đo (nhiễu)</span
+              >
+              <span
+                ><i style="background: #d97706"></i>FIR-3 (trong repo hiện
+                tại)</span
+              >
+              <span
+                ><i style="background: #0f766e; height: 3.5px"></i>Kalman Filter
+                1D</span
+              >
+            </div>
+            <div class="lab-stats">
+              <div class="stat-card">
+                RMSE Raw MediaPipe<span class="stat-val" id="kf-rmse-raw"
+                  >—</span
+                >
+              </div>
+              <div class="stat-card">
+                RMSE FIR-3<span class="stat-val" id="kf-rmse-fir">—</span>
+              </div>
+              <div class="stat-card">
+                RMSE Kalman 1D<span class="stat-val" id="kf-rmse-kf">—</span>
+              </div>
+              <div class="stat-card">
+                Kalman Gain ổn định (K∞)<span class="stat-val" id="kf-kinf"
+                  >—</span
+                >
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- CHAPTER 4 -->
+        <!-- ================================================================ -->
+        <section class="chapter" id="ch4">
+          <div class="chapter-label">Chương 4 · Không gian nhiều chiều</div>
+          <h2>Multivariate Kalman Filter (Ma Trận &amp; Theo Dõi Vận Tốc)</h2>
+
+          <p>
+            Bạn vừa thấy điểm yếu duy nhất của KF 1D giữ nguyên góc (<code
+              >F = 1</code
+            >): khi ngón tay <strong>gập nhanh</strong>, nó hơi
+            <strong>trễ (lag)</strong> vì mô hình không biết ngón tay đang có
+            <em>vận tốc</em>. Giải pháp: nâng cấp state thành
+            <strong>vector 2 chiều</strong> gồm cả góc <code>θ</code> lẫn vận
+            tốc góc <code>ω = θ̇</code>!
+          </p>
+
+          <div class="math-box">
+            x<sub>k</sub> =
+            <table class="mat">
+              <tr>
+                <td>θ<sub>k</sub></td>
+              </tr>
+              <tr>
+                <td>ω<sub>k</sub></td>
+              </tr>
+            </table>
+            , &nbsp;&nbsp; F =
+            <table class="mat">
+              <tr>
+                <td>1</td>
+                <td>Δt</td>
+              </tr>
+              <tr>
+                <td>0</td>
+                <td>1</td>
+              </tr>
+            </table>
+            , &nbsp;&nbsp; H =
+            <table class="mat">
+              <tr>
+                <td>1</td>
+                <td>0</td>
+              </tr>
+            </table>
+            <span class="eq-label">(4.1)</span>
+          </div>
+
+          <p>
+            Kiểm tra nhanh bằng phép nhân ma trận xem có đúng vật lý cấp 3
+            không:
+          </p>
+          <ul>
+            <li>
+              <code>F · x</code> = <code>[θ + ω·Δt, ω]<sup>T</sup></code> →
+              <strong>góc mới = góc cũ + vận tốc × thời gian!</strong>
+            </li>
+            <li>
+              <code>H · x</code> = <code>[1·θ + 0·ω] = θ</code> → camera
+              MediaPipe <strong>chỉ đo được góc θ</strong>, KHÔNG đo trực tiếp
+              vận tốc ω!
+            </li>
+          </ul>
+
+          <div class="callout intuition">
+            <div class="callout-title">
+              Điều kỳ diệu nhất của ma trận hiệp phương sai P
+            </div>
+            Camera KHÔNG hề có cảm biến vận tốc, vậy làm sao Kalman Filter vẫn
+            ước lượng được <code>ω</code>? Nhờ phần tử ngoài đường chéo
+            <strong>Cov(θ, ω)</strong> trong
+            <code>P = F P F<sup>T</sup> + Q</code>! Nếu dự đoán nói
+            <em>"chắc góc đang 30°"</em> nhưng camera báo
+            <em>"đã là 36° rồi!"</em>, Kalman Gain vector
+            <code>K = [K_θ, K_ω]<sup>T</sup></code> sẽ
+            <strong>tự động tăng cả θ lẫn ω cùng lúc</strong>. Ma trận
+            <code>P</code> biến mối liên hệ vật lý thành thông tin thống kê!
+          </div>
+
+          <h3>
+            4.1. Toàn bộ 5 phương trình chuẩn của Kalman Filter (Mọi chiều)
+          </h3>
+          <div class="two-col">
+            <div class="callout predict" style="margin: 0">
+              <div class="callout-title">Predict (Dự đoán)</div>
+              <div
+                class="math-box left"
+                style="font-size: 15.5px; margin: 8px 0 0"
+              >
+                <strong>(1)</strong> &nbsp; x̂<sub>k</sub><sup>−</sup> = F x̂<sub
+                  >k−1</sub
+                >
+                + B u<sub>k</sub><br />
+                <strong>(2)</strong> &nbsp; P<sub>k</sub><sup>−</sup> = F P<sub
+                  >k−1</sub
+                >
+                F<sup>T</sup> + Q
+              </div>
+              <p
+                style="
+                  font-size: 12.8px;
+                  color: var(--ink-muted);
+                  margin: 8px 0 0;
+                "
+              >
+                (<code>B u<sub>k</sub></code> là tín hiệu điều khiển ngoài, nếu
+                có — với bàn tay người tự cử động ta bỏ qua.)
+              </p>
+            </div>
+            <div class="callout update" style="margin: 0">
+              <div class="callout-title">Update (Cập nhật)</div>
+              <div
+                class="math-box left"
+                style="font-size: 15.5px; margin: 8px 0 0"
+              >
+                <strong>(3)</strong> &nbsp; K<sub>k</sub> = P<sub>k</sub
+                ><sup>−</sup> H<sup>T</sup> (H P<sub>k</sub><sup>−</sup> H<sup
+                  >T</sup
+                >
+                + R)<sup>−1</sup><br />
+                <strong>(4)</strong> &nbsp; x̂<sub>k</sub> = x̂<sub>k</sub
+                ><sup>−</sup> + K<sub>k</sub> (z<sub>k</sub> − H x̂<sub>k</sub
+                ><sup>−</sup>)<br />
+                <strong>(5)</strong> &nbsp; P<sub>k</sub> = (I − K<sub>k</sub>
+                H) P<sub>k</sub><sup>−</sup>
+              </div>
+            </div>
+          </div>
+
+          <div class="derivation">
+            <div class="derivation-header">
+              <span class="badge math">Derivation 3</span>
+              Tại sao công thức (5) trên máy tính nên dùng dạng Joseph?
+            </div>
+            <p>
+              Ở dạng tổng quát cho mọi <code>K</code>, hiệp phương sai hậu
+              nghiệm chính xác là:
+            </p>
+            <div class="math-box">
+              P<sub>k</sub> = (I − K<sub>k</sub> H) P<sub>k</sub><sup>−</sup> (I
+              − K<sub>k</sub> H)<sup>T</sup> + K<sub>k</sub> R K<sub>k</sub
+              ><sup>T</sup>
+              <span class="eq-label">(Joseph Form)</span>
+            </div>
+            <p style="margin-bottom: 0">
+              Mỗi vế đều có dạng <code>A M A<sup>T</sup></code> nên khi tính
+              bằng số thực dấu phẩy động (<code>float32</code> /
+              <code>float64</code>),
+              <strong
+                >Joseph Form luôn đảm bảo P<sub>k</sub> đối xứng và nửa xác định
+                dương</strong
+              >
+              — tránh lỗi kinh điển
+              <em>"phương sai âm làm sập filter sau vài giờ chạy!"</em>. Với
+              công thức (3), ta cũng đặt
+              <code
+                >S<sub>k</sub> = H P<sub>k</sub><sup>−</sup> H<sup>T</sup> +
+                R</code
+              >
+              (gọi là <strong>Innovation Covariance</strong>) và lấy đạo hàm ma
+              trận <code>∂trace(P<sub>k</sub>)/∂K<sub>k</sub> = 0</code> →
+              <code>−2(I−KH)P⁻H<sup>T</sup> + 2KR = 0</code> →
+              <strong
+                >K<sub>k</sub> = P<sub>k</sub><sup>−</sup> H<sup>T</sup> S<sub
+                  >k</sub
+                ><sup>−1</sup></strong
+              >.
+            </p>
+          </div>
+
+          <h3>
+            4.2. Chọn ma trận nhiễu quá trình <code>Q</code> cho mô hình vận tốc
+            không đổi
+          </h3>
+          <p>
+            Giả sử gia tốc ngẫu nhiên của ngón tay giữa 2 frame có phương sai
+            <code>σ<sub>a</sub>²</code>. Tích phân gia tốc thành vận tốc (<code
+              >Δω = aΔt</code
+            >) và vị trí (<code>Δθ = ½aΔt²</code>) cho ta vector
+            <code>G = [½Δt², Δt]<sup>T</sup></code
+            >, suy ra:
+          </p>
+          <div class="math-box">
+            Q = G G<sup>T</sup> σ<sub>a</sub>² =
+            <table class="mat">
+              <tr>
+                <td>Δt⁴ / 4</td>
+                <td>Δt³ / 2</td>
+              </tr>
+              <tr>
+                <td>Δt³ / 2</td>
+                <td>Δt²</td>
+              </tr>
+            </table>
+            · σ<sub>a</sub>²
+            <span class="eq-label">(4.2)</span>
+          </div>
+          <p style="font-size: 14.2px; color: var(--ink-muted)">
+            Chỉ cần tune <strong>1 con số duy nhất</strong>
+            <code>σ<sub>a</sub></code> (tăng nếu user vẫy tay nhanh, giảm nếu
+            muốn mượt)!
+          </p>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- CHAPTER 5 -->
+        <!-- ================================================================ -->
+        <section class="chapter" id="ch5">
+          <div class="chapter-label">Chương 5 · Bản chất thống kê sâu</div>
+          <h2>MLE vs MAP vs MMSE, Innovation &amp; Phát Hiện Nhiễu Đột Biến</h2>
+
+          <h3>5.1. Ba góc nhìn thống kê hội tụ tại đúng 1 điểm</h3>
+          <p>
+            Với phân phối <strong>tuyến tính + Gaussian</strong>, cả 3 tiêu chí
+            tối ưu nổi tiếng nhất trong thống kê đều cho
+            <strong>chính xác cùng 1 nghiệm</strong> là Kalman Filter:
+          </p>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tiêu chí</th>
+                <th>Tối ưu cái gì?</th>
+                <th>Trong Kalman Filter</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>MLE</strong> (Maximum Likelihood)</td>
+                <td>Tối đa hóa <code>p(z | x)</code></td>
+                <td>
+                  Chỉ nhìn cảm biến (tương đương <code>K = 1</code>, bỏ qua lịch
+                  sử).
+                </td>
+              </tr>
+              <tr>
+                <td><strong>MAP</strong> (Maximum A Posteriori)</td>
+                <td>Tối đa hóa <code>p(x | z)</code></td>
+                <td>
+                  Đỉnh của đường cong Posterior =
+                  <code>μ<sub>new</sub></code> (Chương 1).
+                </td>
+              </tr>
+              <tr>
+                <td><strong>MMSE</strong> (Min Mean Square Error)</td>
+                <td>Tối thiểu hóa <code>𝔼[‖x − x̂‖²]</code></td>
+                <td>
+                  Kỳ vọng của Posterior = <code>μ<sub>new</sub></code> (Chương
+                  2). Vì Gaussian đối xứng nên
+                  <strong>đỉnh = trung bình!</strong>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3>
+            5.2. Innovation &amp; "Cổng lọc outlier" (Chi-Square / NIS Gating)
+          </h3>
+          <p>
+            Đặt <strong>Innovation (độ bất ngờ)</strong>
+            <code
+              >y<sub>k</sub> = z<sub>k</sub> − H x̂<sub>k</sub><sup>−</sup></code
+            >
+            và hiệp phương sai của nó
+            <code
+              >S<sub>k</sub> = H P<sub>k</sub><sup>−</sup> H<sup>T</sup> +
+              R</code
+            >.
+          </p>
+          <p>
+            Một tính chất cực đẹp để
+            <strong>kiểm tra xem filter có đang tune đúng Q, R không</strong>:
+            nếu mô hình khớp với thực tế, chuỗi <code>y<sub>k</sub></code> phải
+            là <strong>nhiễu trắng trung bình 0</strong> (không có xu hướng lệch
+            1 phía), và đại lượng
+            <strong>NIS (Normalized Innovation Squared)</strong>:
+          </p>
+          <div class="math-box">
+            d² = y<sub>k</sub><sup>T</sup> S<sub>k</sub><sup>−1</sup> y<sub
+              >k</sub
+            >
+            &nbsp;~&nbsp; χ²(m)
+            <span class="eq-label">(m = số chiều phép đo z)</span>
+          </div>
+          <ul>
+            <li>
+              Với <strong>1D (m = 1)</strong>: ngưỡng 95% của χ²(1) là
+              <code>3.84</code>; ngưỡng 99% là <code>6.63</code>.
+            </li>
+            <li>
+              <strong>Ứng dụng thực chiến cực đỉnh cho MediaPipe:</strong> khi
+              đột nhiên xuất hiện frame lỗi nhảy <code>+45°</code> (glitch),
+              <code>d²</code> vọt lên &gt; 10 → bạn
+              <strong>từ chối Update frame đó</strong> (như outlier gate)!
+            </li>
+            <li>
+              Nếu <code>d²</code> thường xuyên <strong>quá lớn</strong> → bạn
+              đang đặt <code>Q</code> hoặc <code>R</code> quá nhỏ (filter quá tự
+              tin). Nếu <code>d²</code> thường xuyên <strong>gần 0</strong> →
+              <code>Q</code> hoặc <code>R</code> quá lớn.
+            </li>
+          </ul>
+
+          <h3>5.3. So sánh Kalman Filter với các bộ lọc quen thuộc</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Bộ lọc</th>
+                <th>Độ mượt</th>
+                <th>Độ trễ (lag)</th>
+                <th>Xử lý mất frame</th>
+                <th>Độ phức tạp</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Moving Average / FIR-3</strong> (repo hiện tại)</td>
+                <td>Trung bình</td>
+                <td>Cao (luôn trễ ~1–1.5 frame)</td>
+                <td>Kém</td>
+                <td>Rất thấp</td>
+              </tr>
+              <tr>
+                <td><strong>EMA / One-Euro</strong></td>
+                <td>Tốt</td>
+                <td>Thấp (nếu tune kỹ)</td>
+                <td>Trung bình</td>
+                <td>Thấp</td>
+              </tr>
+              <tr>
+                <td><strong>Kalman Filter 1D</strong></td>
+                <td>Rất tốt</td>
+                <td>Thấp–Trung bình</td>
+                <td>Tự nhiên (Predict-only)</td>
+                <td>Rất thấp (vài phép nhân)</td>
+              </tr>
+              <tr>
+                <td><strong>Kalman Filter 2D [θ, ω]</strong></td>
+                <td>Xuất sắc</td>
+                <td><strong>Rất thấp</strong></td>
+                <td>Dự đoán tiếp quán tính!</td>
+                <td>Thấp (ma trận 2×2)</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- CHAPTER 6 -->
+        <!-- ================================================================ -->
+        <section class="chapter" id="ch6">
+          <div class="chapter-label">Chương 6 · Tiến lên phi tuyến</div>
+          <h2>Extended Kalman Filter (EKF) Từ Số 0</h2>
+
+          <h3>
+            6.1. Tại sao Kalman Filter tuyến tính "gãy" với bài toán phi tuyến?
+          </h3>
+          <p>
+            Trong bài toán bàn tay, nếu ta muốn liên hệ trực tiếp
+            <strong>góc khớp θ</strong> với
+            <strong>tọa độ 3D đầu ngón tay (x, y)</strong> (như trong Forward
+            Kinematics <code>Cerveri Eq. 5</code>):
+          </p>
+          <div class="math-box">
+            h(θ) =
+            <table class="mat">
+              <tr>
+                <td>L cos(θ)</td>
+              </tr>
+              <tr>
+                <td>L sin(θ)</td>
+              </tr>
+            </table>
+            <span class="eq-label">(phi tuyến vì có cos, sin!)</span>
+          </div>
+          <p>
+            Khi một phân phối Gaussian đi qua hàm phi tuyến <code>h(θ)</code>,
+            đầu ra <strong>không còn là hình chuông Gaussian nữa</strong> (nó bị
+            uốn cong thành hình quả chuối!). Vì vậy ta không thể dùng công thức
+            <code>F</code> hay <code>H</code> cố định nữa.
+          </p>
+
+          <h3>
+            6.2. Vũ khí của EKF: Khai triển Taylor bậc 1 &amp; Ma trận Jacobian
+          </h3>
+          <p>
+            Ý tưởng của <strong>Extended Kalman Filter (EKF)</strong> đơn giản
+            đến bất ngờ:
+            <em
+              >"Đường cong dù cong đến mấy, nếu phóng to đủ gần tại điểm hiện
+              tại x̂, nó trông y hệt một
+              <strong>đường thẳng tiếp tuyến</strong>!"</em
+            >
+          </p>
+          <div class="math-box">
+            h(x) ≈ h(x̂) + <strong>J<sub>h</sub>(x̂)</strong> · (x − x̂)
+            <span class="eq-label">(Taylor bậc 1)</span>
+          </div>
+          <p>
+            <strong
+              >Ma trận Jacobian <code>J<sub>h</sub></code> là gì?</strong
+            >
+            Đơn giản là bảng tập hợp mọi <strong>đạo hàm riêng bậc 1</strong> —
+            nói cho ta biết
+            <em
+              >"khi từng biến đầu vào nhích lên 1 chút, mỗi đầu ra nhích bao
+              nhiêu?"</em
+            >:
+          </p>
+          <div class="math-box">
+            J<sub>h</sub>(θ) =
+            <table class="mat">
+              <tr>
+                <td>∂x / ∂θ</td>
+              </tr>
+              <tr>
+                <td>∂y / ∂θ</td>
+              </tr>
+            </table>
+            =
+            <table class="mat">
+              <tr>
+                <td>−L sin(θ)</td>
+              </tr>
+              <tr>
+                <td>L cos(θ)</td>
+              </tr>
+            </table>
+            <span class="eq-label">(ví dụ ngón tay 1 đốt)</span>
+          </div>
+
+          <!-- INTERACTIVE LAB 3: EKF LINEARIZATION -->
+          <div class="lab" id="lab-ekf">
+            <div class="lab-title">
+              <span
+                >🧪 Phòng Thí Nghiệm 3: Trực quan hóa Taylor bậc 1 (Jacobian của
+                sin θ)</span
+              >
+            </div>
+            <div class="lab-desc">
+              Kéo điểm ước lượng <strong>θ̂</strong> và độ bất định
+              <strong>σ</strong> để xem khi nào tiếp tuyến EKF khớp tốt với
+              đường cong <code>sin(θ)</code>, và khi nào độ cong quá lớn khiến
+              EKF bắt đầu sai lệch (đây chính là lúc người ta chuyển sang
+              <strong>UKF</strong>)!
+            </div>
+            <div class="controls">
+              <div class="control-group">
+                <label
+                  >Điểm ước lượng θ̂
+                  <span class="val" id="ekf-th-val">35°</span></label
+                >
+                <input
+                  type="range"
+                  id="ekf-th"
+                  min="-150"
+                  max="150"
+                  step="1"
+                  value="35"
+                />
+              </div>
+              <div class="control-group">
+                <label
+                  >Độ bất định σ<sub>θ</sub>
+                  <span class="val" id="ekf-s-val">20°</span></label
+                >
+                <input
+                  type="range"
+                  id="ekf-s"
+                  min="3"
+                  max="55"
+                  step="1"
+                  value="20"
+                />
+              </div>
+            </div>
+            <canvas
+              class="plot"
+              id="canvas-ekf"
+              width="820"
+              height="270"
+            ></canvas>
+            <div class="legend">
+              <span
+                ><i style="background: #0f172a"></i>Đường cong thật y =
+                sin(θ)</span
+              >
+              <span
+                ><i style="background: #ea580c"></i>Tiếp tuyến EKF (Jacobian cos
+                θ̂)</span
+              >
+              <span
+                ><i
+                  style="background: rgba(37, 99, 235, 0.28); height: 10px"
+                ></i
+                >Vùng bất định ±2σ quanh θ̂</span
+              >
+            </div>
+            <div class="lab-stats">
+              <div class="stat-card">
+                sin(θ̂)<span class="stat-val" id="ekf-stat-y">—</span>
+              </div>
+              <div class="stat-card">
+                Jacobian J = cos(θ̂)<span class="stat-val" id="ekf-stat-j"
+                  >—</span
+                >
+              </div>
+              <div class="stat-card">
+                Sai số tại θ̂ + 2σ<span class="stat-val" id="ekf-stat-err"
+                  >—</span
+                >
+              </div>
+            </div>
+          </div>
+
+          <h3>6.3. Toàn bộ 5 phương trình của Extended Kalman Filter (EKF)</h3>
+          <p>
+            Hệ phi tuyến tổng quát:
+            <code>x<sub>k</sub> = f(x<sub>k−1</sub>) + w<sub>k</sub></code> và
+            <code>z<sub>k</sub> = h(x<sub>k</sub>) + v<sub>k</sub></code
+            >.
+          </p>
+          <div class="two-col">
+            <div class="callout predict" style="margin: 0">
+              <div class="callout-title">EKF Predict</div>
+              <div
+                class="math-box left"
+                style="font-size: 15px; margin: 8px 0 0"
+              >
+                <strong>(1)</strong> &nbsp; x̂<sub>k</sub><sup>−</sup> =
+                <strong>f(x̂<sub>k−1</sub>)</strong> <em>(dùng hàm gốc!)</em
+                ><br />
+                <strong>(2)</strong> &nbsp; F<sub>k</sub> =
+                J<sub>f</sub>(x̂<sub>k−1</sub>)<br />
+                <strong>(3)</strong> &nbsp; P<sub>k</sub><sup>−</sup> = F<sub
+                  >k</sub
+                >
+                P<sub>k−1</sub> F<sub>k</sub><sup>T</sup> + Q
+              </div>
+            </div>
+            <div class="callout update" style="margin: 0">
+              <div class="callout-title">EKF Update</div>
+              <div
+                class="math-box left"
+                style="font-size: 15px; margin: 8px 0 0"
+              >
+                <strong>(4)</strong> &nbsp; H<sub>k</sub> = J<sub>h</sub>(x̂<sub
+                  >k</sub
+                ><sup>−</sup>)<br />
+                <strong>(5)</strong> &nbsp; K<sub>k</sub> = P<sub>k</sub
+                ><sup>−</sup> H<sub>k</sub><sup>T</sup> (H<sub>k</sub> P<sub
+                  >k</sub
+                ><sup>−</sup> H<sub>k</sub><sup>T</sup> + R)<sup>−1</sup><br />
+                <strong>(6)</strong> &nbsp; x̂<sub>k</sub> = x̂<sub>k</sub
+                ><sup>−</sup> + K<sub>k</sub> (z<sub>k</sub> −
+                <strong>h(x̂<sub>k</sub><sup>−</sup>)</strong>)<br />
+                <strong>(7)</strong> &nbsp; P<sub>k</sub> = (I − K<sub>k</sub>
+                H<sub>k</sub>) P<sub>k</sub><sup>−</sup>
+              </div>
+            </div>
+          </div>
+          <div class="callout warn">
+            <div class="callout-title">
+              Điểm mấu chốt rất nhiều người mới hay sai!
+            </div>
+            Trong EKF, ta
+            <strong
+              >CHỈ dùng Jacobian (F, H) để lan truyền phương sai P và tính Gain
+              K</strong
+            >. Còn khi dự đoán trạng thái <code>f(x̂)</code> và đo kỳ vọng
+            <code>h(x̂⁻)</code>, ta
+            <strong>LUÔN gọi thẳng hàm phi tuyến gốc</strong> để chính xác nhất!
+          </div>
+
+          <h3>6.4. Ví dụ giải tay EKF trên đốt ngón tay dài L = 40 mm</h3>
+          <p>
+            Giả sử đốt gần ngón trỏ dài <code>L = 0.04 m</code>, dự đoán góc
+            <code>θ̂⁻ = 30° = 0.5236 rad</code>, <code>P⁻ = 0.04 rad²</code> (≈
+            ±11.5°). Camera đo vị trí đầu khớp
+            <code>z = [0.032, 0.025]<sup>T</sup> m</code> với nhiễu
+            <code>R = diag(1e-4, 1e-4)</code> (σ = 1 cm).
+          </p>
+          <ol>
+            <li>
+              <strong>Hàm đo gốc tại 30°:</strong>
+              <code
+                >h(30°) = [0.04·cos30°, 0.04·sin30°] = [0.03464, 0.02000]
+                m</code
+              >.
+            </li>
+            <li>
+              <strong>Innovation (sai lệch):</strong>
+              <code>y = z − h(30°) = [−0.00264, +0.00500] m</code> (đầu ngón hơi
+              lệch lên trên và sang trái → góc thật lớn hơn 30°!).
+            </li>
+            <li>
+              <strong>Jacobian tại 30°:</strong>
+              <code
+                >H = [−0.04·sin30°, 0.04·cos30°]<sup>T</sup> = [−0.02000,
+                +0.03464]<sup>T</sup></code
+              >.
+            </li>
+            <li>
+              <strong>Tính S và K:</strong>
+              <code>S = H P⁻ H<sup>T</sup> + R</code> (ma trận 2×2), từ đó
+              <code>K = P⁻ H<sup>T</sup> S<sup>−1</sup></code> (vector 1×2) cho
+              ra mức chỉnh góc <code>Δθ = K·y ≈ +0.105 rad ≈ +6.0°</code> →
+              <strong>θ̂ mới ≈ 36.0°!</strong>
+            </li>
+          </ol>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- CHAPTER 7 -->
+        <!-- ================================================================ -->
+        <section class="chapter" id="ch7">
+          <div class="chapter-label">
+            Chương 7 · Thực chiến &amp; Triển khai
+          </div>
+          <h2>
+            Ứng Dụng Trong Digital Twin Của Bạn, Code Python &amp; Bài Tập
+          </h2>
+
+          <h3>7.1. Khi nào dùng KF, EKF, UKF hay Particle Filter?</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Thuật toán</th>
+                <th>Loại hệ</th>
+                <th>Độ khó code</th>
+                <th>Khi nào chọn trong project của bạn</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Linear KF (1D / 2D)</strong></td>
+                <td>Tuyến tính, Gaussian</td>
+                <td>Rất dễ</td>
+                <td>
+                  <strong>Khuyên dùng ngay</strong> để thay/so sánh với
+                  <code>FIR-3</code> trong
+                  <code>functional_constraints.py</code> (lọc 20 góc khớp độc
+                  lập).
+                </td>
+              </tr>
+              <tr>
+                <td><strong>EKF</strong></td>
+                <td>Phi tuyến vừa, Gaussian</td>
+                <td>Trung bình (cần Jacobian)</td>
+                <td>
+                  Ước lượng trực tiếp góc khớp từ tọa độ 3D landmarks (giống
+                  <strong>Forward Kinematics Eq. 5</strong>) hoặc fusion IMU +
+                  Camera!
+                </td>
+              </tr>
+              <tr>
+                <td><strong>UKF</strong> (Unscented)</td>
+                <td>Phi tuyến mạnh</td>
+                <td>Trung bình (không cần Jacobian)</td>
+                <td>
+                  Khi góc gập nhanh, độ bất định lớn — dùng
+                  <em>sigma points</em> nên chính xác hơn EKF bậc 2–3.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Particle Filter</strong></td>
+                <td>Phi tuyến + Đa đỉnh (multi-modal)</td>
+                <td>Khó &amp; nặng CPU</td>
+                <td>
+                  Khi 1 hình ảnh bàn tay có thể tương ứng 2 tư thế hoàn toàn
+                  khác nhau.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3>7.2. Code Python sẵn sàng cắm vào repo của bạn</h3>
+          <pre><code>import numpy as np
+
+
+class KalmanFilter2D:
+    """Theo dõi trạng thái [angle_deg, velocity_deg_per_s] cho 1 DoF khớp tay."""
+
+    def __init__(self, x0: float = 0.0, sigma_a: float = 120.0, r_var: float = 9.0):
+        self.x = np.array([x0, 0.0], dtype=np.float64)
+        self.P = np.diag([25.0, 100.0])
+        self.H = np.array([[1.0, 0.0]], dtype=np.float64)
+        self.R = np.array([[r_var]], dtype=np.float64)
+        self.sigma_a2 = sigma_a ** 2
+        self.I = np.eye(2)
+
+    def _predict(self, dt: float) -> None:
+        F = np.array([[1.0, dt], [0.0, 1.0]], dtype=np.float64)
+        G = np.array([[0.5 * dt * dt], [dt]], dtype=np.float64)
+        Q = (G @ G.T) * self.sigma_a2
+        self.x = F @ self.x
+        self.P = F @ self.P @ F.T + Q
+
+    def update(self, z_deg: float | None, dt: float = 1.0 / 30.0, gate_chi2: float = 9.21) -> float:
+        self._predict(dt)
+        if z_deg is None or not np.isfinite(z_deg):
+            return float(self.x[0])
+
+        z = np.array([z_deg], dtype=np.float64)
+        y = z - (self.H @ self.x)                 # Innovation
+        S = self.H @ self.P @ self.H.T + self.R   # Innovation covariance
+
+        # Outlier gate (chi-square 1 DoF, 99% ~ 6.63; đặt 9.21 để an toàn khi vẫy nhanh)
+        nis = float(y.T @ np.linalg.inv(S) @ y)
+        if nis > gate_chi2:
+            return float(self.x[0])
+
+        K = self.P @ self.H.T @ np.linalg.inv(S)
+        self.x = self.x + (K @ y).ravel()
+        # Joseph Form -> đảm bảo P luôn đối xứng, không bao giờ âm phương sai!
+        IKH = self.I - K @ self.H
+        self.P = IKH @ self.P @ IKH.T + K @ self.R @ K.T
+        return float(self.x[0])</code></pre>
+
+          <h3>7.3. Ứng dụng ngoài Digital Twin (Để thấy bức tranh lớn)</h3>
+          <ul>
+            <li>
+              <strong>Drone / Robot tự hành:</strong> Fusion IMU (nhanh 200–1000
+              Hz, nhưng trôi dần) + GPS/LiDAR (chậm 5–10 Hz, nhưng không trôi).
+            </li>
+            <li>
+              <strong>Điện thoại / AR / VR (Apple Vision Pro, Quest):</strong>
+              Ước lượng tư thế tay &amp; đầu 6-DoF mượt mà ở 90–120 FPS.
+            </li>
+            <li>
+              <strong>Tên lửa &amp; Tàu vũ trụ:</strong> Apollo 11 dùng chính
+              Kalman Filter để hạ cánh xuống Mặt Trăng!
+            </li>
+            <li>
+              <strong>Tài chính &amp; Kinh tế lượng:</strong> Lọc xu hướng giá
+              ẩn (hidden state) và ước lượng hệ số beta thay đổi theo thời gian.
+            </li>
+          </ul>
+
+          <h3>7.4. Bài tập tự kiểm tra (Bấm để xem đáp án)</h3>
+          <details class="quiz">
+            <summary>
+              Câu 1: Nếu camera MediaPipe đột nhiên tin cậy tuyệt đối (R → 0),
+              Kalman Gain K và x̂<sub>k</sub> sẽ bằng bao nhiêu?
+            </summary>
+            <div class="answer">
+              <code>K = P⁻ / (P⁻ + 0) = 1</code>. Khi đó
+              <code
+                >x̂<sub>k</sub> = x̂⁻ + 1·(z<sub>k</sub> − x̂⁻) = z<sub
+                  >k</sub
+                ></code
+              >
+              và <code>P<sub>k</sub> = (1−1)P⁻ = 0</code>. Bộ lọc tin 100% vào
+              camera.
+            </div>
+          </details>
+          <details class="quiz">
+            <summary>
+              Câu 2: Trong ví dụ tính tay Chương 3, nếu Frame 4 bị mất tay
+              (occlusion), tại sao P lại TĂNG lên thay vì giữ nguyên?
+            </summary>
+            <div class="answer">
+              Vì trong thực tế ngón tay vẫn có thể tự động cử động trong lúc
+              camera không nhìn thấy. Cộng thêm <code>Q</code> thể hiện sự khiêm
+              tốn thống kê: càng lâu không thấy tay thì ta càng kém chắc chắn →
+              khi tay xuất hiện lại ở Frame 5, <code>K</code> sẽ lớn hơn để bám
+              lại nhanh!
+            </div>
+          </details>
+          <details class="quiz">
+            <summary>
+              Câu 3: Trong EKF, ma trận Jacobian được dùng ở đâu — và KHÔNG được
+              dùng ở đâu?
+            </summary>
+            <div class="answer">
+              Jacobian (<code>F<sub>k</sub>, H<sub>k</sub></code
+              >) chỉ dùng để <strong>lan truyền phương sai P</strong> và
+              <strong>tính Kalman Gain K</strong>. Ta
+              <strong>KHÔNG</strong> dùng xấp xỉ tuyến tính để tính
+              <code>x̂⁻ = f(x̂)</code> hay dự đoán phép đo <code>h(x̂⁻)</code> —
+              phải gọi thẳng hàm phi tuyến gốc!
+            </div>
+          </details>
+          <details class="quiz">
+            <summary>
+              Câu 4: Tại sao Joseph Form an toàn hơn
+              <code>P = (I − KH)P⁻</code> khi chạy dài hạn trên Unity / Python?
+            </summary>
+            <div class="answer">
+              Phép trừ trong <code>(I − KH)P⁻</code> có thể mất tính đối xứng
+              hoặc tạo trị riêng âm rất nhỏ do sai số dấu phẩy động
+              (floating-point cancellation). Joseph Form cộng 2 ma trận đối xứng
+              nửa xác định dương nên luôn giữ <code>P</code> ổn định mãi mãi.
+            </div>
+          </details>
+        </section>
+
+        <footer>
+          Giáo trình Kalman Filter &amp; Extended Kalman Filter (0 → Pro) · Biên
+          soạn riêng cho dự án
+          <em>Digital Twin Hand Gesture Recognition</em> · Mở trực tiếp offline
+          bằng bất kỳ trình duyệt nào.
+        </footer>
+      </main>
+    </div>
+
+    <script>
+      // =========================================================================
+      // Scroll Progress & Active TOC Highlight
+      // =========================================================================
+      const progressBar = document.getElementById("progress-bar");
+      const tocLinks = Array.from(document.querySelectorAll("#toc-nav a"));
+      const chapters = tocLinks.map((a) =>
+        document.querySelector(a.getAttribute("href")),
+      );
+
+      function updateScrollUI() {
+        const scrollTop = window.scrollY;
+        const docHeight =
+          document.documentElement.scrollHeight - window.innerHeight;
+        progressBar.style.width =
+          (docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0) +
+          "%";
+
+        let currentIdx = 0;
+        for (let i = 0; i < chapters.length; i++) {
+          if (chapters[i] && chapters[i].getBoundingClientRect().top <= 140) {
+            currentIdx = i;
+          }
+        }
+        tocLinks.forEach((a, i) =>
+          a.classList.toggle("active", i === currentIdx),
+        );
+      }
+      window.addEventListener("scroll", updateScrollUI, { passive: true });
+      updateScrollUI();
+
+      // =========================================================================
+      // Helpers
+      // =========================================================================
+      function gaussPDF(x, mu, sigma) {
+        const s2 = sigma * sigma;
+        return (
+          Math.exp((-0.5 * (x - mu) * (x - mu)) / s2) /
+          Math.sqrt(2 * Math.PI * s2)
+        );
+      }
+
+      function seededRandom(seed) {
+        let s = seed % 2147483647;
+        if (s <= 0) s += 2147483646;
+        return () => {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+      }
+
+      function randNormal(rng) {
+        const u1 = Math.max(1e-9, rng());
+        const u2 = rng();
+        return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+      }
+
+      // =========================================================================
+      // LAB 1: BAYES GAUSSIAN FUSION
+      // =========================================================================
+      const bInputs = ["b-mu1", "b-s1", "b-mu2", "b-s2"].map((id) =>
+        document.getElementById(id),
+      );
+      const bCanvas = document.getElementById("canvas-bayes");
+      const bCtx = bCanvas.getContext("2d");
+
+      function drawBayes() {
+        const mu1 = parseFloat(bInputs[0].value);
+        const s1 = parseFloat(bInputs[1].value);
+        const mu2 = parseFloat(bInputs[2].value);
+        const s2 = parseFloat(bInputs[3].value);
+
+        document.getElementById("b-mu1-val").textContent = mu1.toFixed(1) + "°";
+        document.getElementById("b-s1-val").textContent = s1.toFixed(1) + "°";
+        document.getElementById("b-mu2-val").textContent = mu2.toFixed(1) + "°";
+        document.getElementById("b-s2-val").textContent = s2.toFixed(1) + "°";
+
+        const v1 = s1 * s1,
+          v2 = s2 * s2;
+        const K = v1 / (v1 + v2);
+        const muNew = mu1 + K * (mu2 - mu1);
+        const sNew = Math.sqrt((1 - K) * v1);
+        const improvement = (1 - sNew / Math.min(s1, s2)) * 100;
+
+        document.getElementById("b-stat-k").textContent = K.toFixed(3);
+        document.getElementById("b-stat-mu").textContent =
+          muNew.toFixed(2) + "°";
+        document.getElementById("b-stat-s").textContent = sNew.toFixed(2) + "°";
+        document.getElementById("b-stat-gain").textContent =
+          `Nhỏ hơn ${improvement.toFixed(1)}%`;
+
+        const W = bCanvas.width,
+          H = bCanvas.height;
+        const pad = { l: 42, r: 20, t: 20, b: 32 };
+        const pw = W - pad.l - pad.r,
+          ph = H - pad.t - pad.b;
+
+        bCtx.clearRect(0, 0, W, H);
+        const xMin = 0,
+          xMax = 60;
+        const yMax = Math.max(gaussPDF(muNew, muNew, sNew), 0.12) * 1.15;
+
+        const toX = (x) => pad.l + ((x - xMin) / (xMax - xMin)) * pw;
+        const toY = (y) => pad.t + ph - (y / yMax) * ph;
+
+        // Grid
+        bCtx.strokeStyle = "#e5e7eb";
+        bCtx.lineWidth = 1;
+        bCtx.font = "11px ui-monospace, monospace";
+        bCtx.fillStyle = "#64748b";
+        for (let gx = 0; gx <= 60; gx += 10) {
+          const px = toX(gx);
+          bCtx.beginPath();
+          bCtx.moveTo(px, pad.t);
+          bCtx.lineTo(px, pad.t + ph);
+          bCtx.stroke();
+          bCtx.fillText(gx + "°", px - 8, H - 10);
+        }
+
+        function plotCurve(mu, s, color, fill, lw) {
+          bCtx.beginPath();
+          bCtx.moveTo(toX(xMin), toY(0));
+          for (let i = 0; i <= 240; i++) {
+            const x = xMin + (i / 240) * (xMax - xMin);
+            bCtx.lineTo(toX(x), toY(gaussPDF(x, mu, s)));
+          }
+          bCtx.lineTo(toX(xMax), toY(0));
+          bCtx.closePath();
+          if (fill) {
+            bCtx.fillStyle = fill;
+            bCtx.fill();
+          }
+
+          bCtx.beginPath();
+          for (let i = 0; i <= 240; i++) {
+            const x = xMin + (i / 240) * (xMax - xMin);
+            const py = toY(gaussPDF(x, mu, s));
+            if (i === 0) bCtx.moveTo(toX(x), py);
+            else bCtx.lineTo(toX(x), py);
+          }
+          bCtx.strokeStyle = color;
+          bCtx.lineWidth = lw;
+          bCtx.stroke();
+        }
+
+        plotCurve(mu1, s1, "#2563eb", "rgba(37,99,235,0.10)", 2.2);
+        plotCurve(mu2, s2, "#d97706", "rgba(217,119,6,0.10)", 2.2);
+        plotCurve(muNew, sNew, "#0f766e", "rgba(15,118,110,0.20)", 3.0);
+
+        // Axis base
+        bCtx.strokeStyle = "#94a3b8";
+        bCtx.lineWidth = 1.2;
+        bCtx.beginPath();
+        bCtx.moveTo(pad.l, pad.t + ph);
+        bCtx.lineTo(pad.l + pw, pad.t + ph);
+        bCtx.stroke();
+      }
+      bInputs.forEach((el) => el.addEventListener("input", drawBayes));
+      drawBayes();
+
+      // =========================================================================
+      // LAB 2: 1D KALMAN FILTER SIMULATOR (RAW vs FIR-3 vs KF)
+      // =========================================================================
+      const kfCanvas = document.getElementById("canvas-kf");
+      const kfCtx = kfCanvas.getContext("2d");
+      const kfQEl = document.getElementById("kf-q");
+      const kfREl = document.getElementById("kf-r");
+      const kfNEl = document.getElementById("kf-n");
+
+      let kfSeed = 42;
+      let kfOcclusion = true;
+
+      function buildGroundTruth(N) {
+        const gt = [];
+        for (let i = 0; i < N; i++) {
+          if (i < 25) gt.push(20);
+          else if (i < 55) gt.push(20 + 50 * ((i - 25) / 30));
+          else if (i < 85) gt.push(70);
+          else if (i < 105) gt.push(70 - 45 * ((i - 85) / 20));
+          else gt.push(25);
+        }
+        return gt;
+      }
+
+      function drawKF() {
+        const N = 120;
+        const Q = parseFloat(kfQEl.value);
+        const R = parseFloat(kfREl.value);
+        const noiseStd = parseFloat(kfNEl.value);
+
+        document.getElementById("kf-q-val").textContent = Q.toFixed(2);
+        document.getElementById("kf-r-val").textContent = R.toFixed(1);
+        document.getElementById("kf-n-val").textContent =
+          noiseStd.toFixed(1) + "°";
+
+        const gt = buildGroundTruth(N);
+        const rng = seededRandom(kfSeed);
+        const meas = gt.map((v, i) =>
+          kfOcclusion && i >= 70 && i <= 85
+            ? null
+            : v + randNormal(rng) * noiseStd,
+        );
+
+        // FIR-3
+        const fir = [];
+        const buf = [];
+        for (let i = 0; i < N; i++) {
+          if (meas[i] !== null) {
+            buf.push(meas[i]);
+            if (buf.length > 3) buf.shift();
+          }
+          fir.push(
+            buf.length ? buf.reduce((a, b) => a + b, 0) / buf.length : gt[0],
+          );
+        }
+
+        // 1D Kalman Filter
+        const kf = [];
+        let x = gt[0],
+          P = 4.0,
+          lastK = 0;
+        for (let i = 0; i < N; i++) {
+          P += Q;
+          if (meas[i] !== null) {
+            lastK = P / (P + R);
+            x = x + lastK * (meas[i] - x);
+            P = (1 - lastK) * P;
+          }
+          kf.push(x);
+        }
+
+        // Compute RMSE
+        const rmse = (arr) => {
+          let sum = 0,
+            cnt = 0;
+          for (let i = 0; i < N; i++) {
+            if (arr[i] !== null) {
+              const d = arr[i] - gt[i];
+              sum += d * d;
+              cnt++;
+            }
+          }
+          return cnt ? Math.sqrt(sum / cnt) : 0;
+        };
+
+        document.getElementById("kf-rmse-raw").textContent =
+          rmse(meas).toFixed(2) + "°";
+        document.getElementById("kf-rmse-fir").textContent =
+          rmse(fir).toFixed(2) + "°";
+        document.getElementById("kf-rmse-kf").textContent =
+          rmse(kf).toFixed(2) + "°";
+        document.getElementById("kf-kinf").textContent = lastK.toFixed(3);
+
+        // Plot
+        const W = kfCanvas.width,
+          H = kfCanvas.height;
+        const pad = { l: 42, r: 18, t: 18, b: 30 };
+        const pw = W - pad.l - pad.r,
+          ph = H - pad.t - pad.b;
+        const yMin = 0,
+          yMax = 90;
+
+        const toX = (i) => pad.l + (i / (N - 1)) * pw;
+        const toY = (v) => pad.t + ph - ((v - yMin) / (yMax - yMin)) * ph;
+
+        kfCtx.clearRect(0, 0, W, H);
+
+        // Occlusion shading
+        if (kfOcclusion) {
+          kfCtx.fillStyle = "rgba(180, 83, 9, 0.08)";
+          kfCtx.fillRect(toX(70), pad.t, toX(85) - toX(70), ph);
+          kfCtx.fillStyle = "#b45309";
+          kfCtx.font = "11px ui-monospace, monospace";
+          kfCtx.fillText("Occlusion", toX(71), pad.t + 14);
+        }
+
+        // Grid
+        kfCtx.strokeStyle = "#e5e7eb";
+        kfCtx.lineWidth = 1;
+        kfCtx.fillStyle = "#64748b";
+        kfCtx.font = "11px ui-monospace, monospace";
+        for (let gy = 0; gy <= 90; gy += 30) {
+          const py = toY(gy);
+          kfCtx.beginPath();
+          kfCtx.moveTo(pad.l, py);
+          kfCtx.lineTo(pad.l + pw, py);
+          kfCtx.stroke();
+          kfCtx.fillText(gy + "°", 8, py + 4);
+        }
+
+        // Raw dots
+        kfCtx.fillStyle = "rgba(100,116,139,0.55)";
+        for (let i = 0; i < N; i++) {
+          if (meas[i] === null) continue;
+          kfCtx.beginPath();
+          kfCtx.arc(toX(i), toY(meas[i]), 2.6, 0, Math.PI * 2);
+          kfCtx.fill();
+        }
+
+        function drawLine(arr, color, lw, dash = []) {
+          kfCtx.beginPath();
+          kfCtx.setLineDash(dash);
+          arr.forEach((v, i) => {
+            if (i === 0) kfCtx.moveTo(toX(i), toY(v));
+            else kfCtx.lineTo(toX(i), toY(v));
+          });
+          kfCtx.strokeStyle = color;
+          kfCtx.lineWidth = lw;
+          kfCtx.stroke();
+          kfCtx.setLineDash([]);
+        }
+
+        drawLine(gt, "#0f172a", 1.8, [5, 4]);
+        drawLine(fir, "#d97706", 2.0);
+        drawLine(kf, "#0f766e", 2.7);
+      }
+
+      [kfQEl, kfREl, kfNEl].forEach((el) =>
+        el.addEventListener("input", drawKF),
+      );
+      document.getElementById("kf-regen").addEventListener("click", () => {
+        kfSeed += 17;
+        drawKF();
+      });
+      document.getElementById("kf-occ").addEventListener("click", () => {
+        kfOcclusion = !kfOcclusion;
+        drawKF();
+      });
+      document
+        .getElementById("kf-preset-smooth")
+        .addEventListener("click", () => {
+          kfQEl.value = 0.25;
+          kfREl.value = 18.0;
+          drawKF();
+        });
+      document
+        .getElementById("kf-preset-fast")
+        .addEventListener("click", () => {
+          kfQEl.value = 6.0;
+          kfREl.value = 4.0;
+          drawKF();
+        });
+      drawKF();
+
+      // =========================================================================
+      // LAB 3: EKF LINEARIZATION (sin θ vs Jacobian tangent)
+      // =========================================================================
+      const ekfThEl = document.getElementById("ekf-th");
+      const ekfSEl = document.getElementById("ekf-s");
+      const ekfCanvas = document.getElementById("canvas-ekf");
+      const ekfCtx = ekfCanvas.getContext("2d");
+
+      function drawEKF() {
+        const thDeg = parseFloat(ekfThEl.value);
+        const sDeg = parseFloat(ekfSEl.value);
+        const th = (thDeg * Math.PI) / 180;
+        const s = (sDeg * Math.PI) / 180;
+
+        document.getElementById("ekf-th-val").textContent = thDeg + "°";
+        document.getElementById("ekf-s-val").textContent = sDeg + "°";
+
+        const y0 = Math.sin(th);
+        const J = Math.cos(th);
+        const thPlus = th + 2 * s;
+        const linErr = Math.abs(Math.sin(thPlus) - (y0 + J * (2 * s)));
+
+        document.getElementById("ekf-stat-y").textContent = y0.toFixed(3);
+        document.getElementById("ekf-stat-j").textContent = J.toFixed(3);
+        document.getElementById("ekf-stat-err").textContent = linErr.toFixed(3);
+
+        const W = ekfCanvas.width,
+          H = ekfCanvas.height;
+        const pad = { l: 42, r: 20, t: 20, b: 30 };
+        const pw = W - pad.l - pad.r,
+          ph = H - pad.t - pad.b;
+        const xMin = -Math.PI,
+          xMax = Math.PI;
+        const yMin = -1.4,
+          yMax = 1.4;
+
+        const toX = (x) => pad.l + ((x - xMin) / (xMax - xMin)) * pw;
+        const toY = (y) => pad.t + ph - ((y - yMin) / (yMax - yMin)) * ph;
+
+        ekfCtx.clearRect(0, 0, W, H);
+
+        // Uncertainty band ±2σ
+        const bx1 = toX(Math.max(xMin, th - 2 * s));
+        const bx2 = toX(Math.min(xMax, th + 2 * s));
+        ekfCtx.fillStyle = "rgba(37, 99, 235, 0.12)";
+        ekfCtx.fillRect(bx1, pad.t, bx2 - bx1, ph);
+
+        // Zero axes
+        ekfCtx.strokeStyle = "#cbd5e1";
+        ekfCtx.lineWidth = 1;
+        ekfCtx.beginPath();
+        ekfCtx.moveTo(pad.l, toY(0));
+        ekfCtx.lineTo(pad.l + pw, toY(0));
+        ekfCtx.stroke();
+        ekfCtx.beginPath();
+        ekfCtx.moveTo(toX(0), pad.t);
+        ekfCtx.lineTo(toX(0), pad.t + ph);
+        ekfCtx.stroke();
+
+        // True curve sin(x)
+        ekfCtx.beginPath();
+        for (let i = 0; i <= 240; i++) {
+          const x = xMin + (i / 240) * (xMax - xMin);
+          const py = toY(Math.sin(x));
+          if (i === 0) ekfCtx.moveTo(toX(x), py);
+          else ekfCtx.lineTo(toX(x), py);
+        }
+        ekfCtx.strokeStyle = "#0f172a";
+        ekfCtx.lineWidth = 2.4;
+        ekfCtx.stroke();
+
+        // Tangent line y0 + J*(x - th)
+        ekfCtx.beginPath();
+        const tx1 = Math.max(xMin, th - 1.6),
+          tx2 = Math.min(xMax, th + 1.6);
+        ekfCtx.moveTo(toX(tx1), toY(y0 + J * (tx1 - th)));
+        ekfCtx.lineTo(toX(tx2), toY(y0 + J * (tx2 - th)));
+        ekfCtx.strokeStyle = "#ea580c";
+        ekfCtx.lineWidth = 2.4;
+        ekfCtx.setLineDash([7, 4]);
+        ekfCtx.stroke();
+        ekfCtx.setLineDash([]);
+
+        // Operating point
+        ekfCtx.fillStyle = "#ea580c";
+        ekfCtx.beginPath();
+        ekfCtx.arc(toX(th), toY(y0), 5.5, 0, Math.PI * 2);
+        ekfCtx.fill();
+
+        // Labels
+        ekfCtx.fillStyle = "#64748b";
+        ekfCtx.font = "11px ui-monospace, monospace";
+        [-180, -90, 0, 90, 180].forEach((d) => {
+          ekfCtx.fillText(d + "°", toX((d * Math.PI) / 180) - 10, H - 10);
+        });
+      }
+      ekfThEl.addEventListener("input", drawEKF);
+      ekfSEl.addEventListener("input", drawEKF);
+      drawEKF();
+    </script>
+  </body>
+</html>

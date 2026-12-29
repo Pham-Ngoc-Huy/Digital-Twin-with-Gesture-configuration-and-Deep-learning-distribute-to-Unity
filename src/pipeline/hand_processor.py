@@ -94,6 +94,7 @@ class HandProcessor:
 
         final_angles = self.func_constraints.apply_rom_and_fir(angles_dict=raw_angles)
 
+        # udp_sender -> sends finagl_angles
         self.udp_sender.process(final_angles=final_angles)
 
         fk_validation = self.forward_kinematics.process(

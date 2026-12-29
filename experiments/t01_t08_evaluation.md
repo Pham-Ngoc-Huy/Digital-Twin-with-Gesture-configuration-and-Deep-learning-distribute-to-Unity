@@ -17,30 +17,33 @@ Evaluation of the biomechanical pipeline (`HandProcessor` + `AnthropometricModel
 
 ## 2. Quantitative Summary (FK RMSE in mm)
 
-| Sample | Thumb | Index | Middle | Ring | Pinky | Long-Finger CoR Sign Flips |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `T01-open-palm` | 0.26 | 1.56 | 11.78 | 4.72 | 6.20 | 0 / 12 |
-| `T02-back-of-hand` | 21.03 | 16.81 | 34.77 | 37.47 | 30.20 | 0 / 12 |
-| `T03-fist` | 27.76 | 6.37 | 5.73 | 7.26 | 10.07 | 0 / 12 |
-| `T04-back-facing-fist` | 39.94 | 4.60 | 9.42 | 6.75 | 30.96 | 0 / 12 |
-| `T05-partial-flexion` | 28.70 | 15.63 | 7.24 | 1.64 | 7.24 | 0 / 12 |
-| `T06-rotate-hand` | 16.12 | 26.08 | 15.93 | 17.88 | 30.03 | 0 / 12 |
-| `T07-rotate-hand-flex` | 31.58 | 12.33 | 10.53 | 11.65 | 13.99 | 0 / 12 |
-| `T08-individual-finger` | 4.06 | 24.78 | 7.07 | 6.64 | 6.08 | 0 / 12 |
+| Sample                  | Thumb | Index | Middle | Ring  | Pinky | Long-Finger CoR Sign Flips |
+| :---------------------- | :---: | :---: | :----: | :---: | :---: | :------------------------: |
+| `T01-open-palm`         | 0.26  | 1.56  | 11.78  | 4.72  | 6.20  |           0 / 12           |
+| `T02-back-of-hand`      | 21.03 | 16.81 | 34.77  | 37.47 | 30.20 |           0 / 12           |
+| `T03-fist`              | 27.76 | 6.37  |  5.73  | 7.26  | 10.07 |           0 / 12           |
+| `T04-back-facing-fist`  | 39.94 | 4.60  |  9.42  | 6.75  | 30.96 |           0 / 12           |
+| `T05-partial-flexion`   | 28.70 | 15.63 |  7.24  | 1.64  | 7.24  |           0 / 12           |
+| `T06-rotate-hand`       | 16.12 | 26.08 | 15.93  | 17.88 | 30.03 |           0 / 12           |
+| `T07-rotate-hand-flex`  | 31.58 | 12.33 | 10.53  | 11.65 | 13.99 |           0 / 12           |
+| `T08-individual-finger` | 4.06  | 24.78 |  7.07  | 6.64  | 6.08  |           0 / 12           |
 
 ---
 
 ## 3. Visualizations
 
 ### CoR Offset Sign & Validity Across `T01–T08`
+
 > `THU-*` is `+1` (`joint_thickness = 0.0`). All 12 long-finger joints remain consistently `-1` (orange) across every pose.
 
 ![CoR Status Heatmap](cor_status_heatmap.png)
 
 ### Forward Kinematics RMSE (`mm`)
+
 ![FK RMSE Comparison](fk_rmse_comparison.png)
 
 ### Joint Angles (`Thumb` vs. `Index`)
+
 ![Joint Angles Summary](joint_angles_summary.png)
 
 ---
