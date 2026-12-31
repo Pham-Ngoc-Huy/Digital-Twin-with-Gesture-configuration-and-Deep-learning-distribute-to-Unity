@@ -38,6 +38,25 @@ angles_computation:
     abduction_adduction:
       - cmc
 
+kalman_filter:
+  # Enable/disable AEKF for ablation runs (Raw/FIR-3 vs. AEKF) without code changes.
+  enabled: true
+  # Fallback 1/30 s (~30 FPS webcam); from frame 2 onward, dt is measured via time.monotonic().
+  dt: 0.0333
+  # Process noise variance for angle (deg^2): kept small to favor smoothness when stationary.
+  q_angle: 0.5
+  # Process noise variance for angular velocity ((deg/s)^2): large enough to track fast flexion/extension.
+  q_vel: 8.0
+  # Initial measurement noise variance (deg^2): ~(3 deg)^2, matching typical MediaPipe angle jitter.
+  r_init: 9.0
+  # Forgetting factor for adaptive Q/R updates (Akhlaghi et al., 2017):
+  # 0.85 ≈ effective window of ~6-7 frames (~0.2 s @ 30 FPS), balancing stability and responsiveness.
+  alpha: 0.85
+  # Lower bound on R to prevent over-trusting noisy measurements during brief calm windows.
+  r_min: 0.5
+  # Upper bound on R to prevent excessive lag after transient outliers/spikes.
+  r_max: 100.0
+
 constraints:
   geometrical_constraints:
     enabled: true

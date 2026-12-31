@@ -114,16 +114,21 @@ class VirtualLocalFrame(Kinematics):
         ):
             return {"rotation_matrix": None, "is_valid": False}
 
+        unit_a = Normalize(v=vector_a).process()
+        unit_b = Normalize(v=vector_b).process()
         normal_vector = np.asarray(
-            CrossProduct(v1=vector_a, v2=vector_b).process(), dtype=np.float64
+            CrossProduct(v1=unit_a, v2=unit_b).process(), dtype=np.float64
         ).reshape(-1)
 
+        # Scale-invariant collinearity guard: ||unit_a x unit_b|| = |sin(theta)|.
+        # Avoids normalizing a tiny noise-dominated cross product on nearly straight fingers.
+        collinear_sin_threshold = 0.2
         normal_magnitude = np.linalg.norm(normal_vector)
         x_ref = np.array([1.0, 0.0, 0.0], dtype=np.float64)
-        z_axis = Normalize(v=vector_a).process()
+        z_axis = unit_a
 
-        if normal_magnitude < 1e-8:
-            # Straight/collinear finger fallback: project root lateral axis onto plane normal to z_axis
+        if normal_magnitude < collinear_sin_threshold:
+            # Straight/nearly collinear finger fallback: project root lateral axis onto plane normal to z_axis
             x_proj = x_ref - np.dot(x_ref, z_axis) * z_axis
             if np.linalg.norm(x_proj) < 1e-8:
                 return {"rotation_matrix": None, "is_valid": False}

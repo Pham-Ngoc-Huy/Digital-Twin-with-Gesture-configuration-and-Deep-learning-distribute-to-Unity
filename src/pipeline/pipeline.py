@@ -9,6 +9,7 @@ from .fmt import (
     print_calibrate_cor_tabulate,
     print_fk_validation,
     print_hand_kinematics,
+    print_kalman_filter_stats,
 )
 from .hand_processor import HandProcessor
 
@@ -224,6 +225,12 @@ class PipeLine:
         angles_computation = state["angles_computation"]
 
         print_angles_computation(angles_computation=angles_computation, precision=4)
+
+        aekf = self.hand_processors[0].angle_aekf
+        print_kalman_filter_stats(
+            kalman_stats=aekf.get_stats() if aekf.enabled else None,
+            precision=3,
+        )
 
         print_fk_validation(state["forward_kinematics"], state["occlusion_recovery"])
         print_calibrate_anthropometric_tabulate(
