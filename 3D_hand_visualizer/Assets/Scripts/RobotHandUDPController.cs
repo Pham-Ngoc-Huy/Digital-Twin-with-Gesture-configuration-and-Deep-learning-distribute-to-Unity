@@ -24,12 +24,23 @@ namespace DigitalTwin.HandVisualizer
         [Tooltip("Flip to -1 if long fingers bend backward instead of curling into a fist.")]
         [SerializeField] private float fingerFlexionSign = 1f;
         [SerializeField] private float fingerAbductionSign = 1f;
-        [Tooltip("Thumb curls around local Z/X depending on glTF import; adjust sign/axis if needed.")]
+        [Tooltip("Thumb curls around local Z (-1 curls inward toward palm); CMC flexes around local Y.")]
         [SerializeField] private float thumbFlexionSign = -1f;
         [SerializeField] private float thumbAbductionSign = 1f;
         [Tooltip("Subtract resting camera curvature (deg) from long-finger flexion so open hand looks straight.")]
         [Range(0f, 30f)]
-        [SerializeField] private float fingerRestingOffsetDeg = 10f;
+        [SerializeField] private float fingerRestingOffsetDeg = 15f;
+        [Tooltip("Resting CMC flexion/opposition angle (deg) of an open hand relative to 2nd metacarpal.")]
+        [Range(-30f, 60f)]
+        [SerializeField] private float thumbCmcFeRestingOffsetDeg = 25f;
+        [Tooltip("Resting CMC radial abduction angle (deg) of an open hand (negative = abducted away from index).")]
+        [Range(-70f, 10f)]
+        [SerializeField] private float thumbCmcAaRestingOffsetDeg = -30f;
+        [Tooltip("Subtract resting curvature (deg) from Thumb MCP/IP flexion so open thumb stays straight.")]
+        [Range(0f, 30f)]
+        [SerializeField] private float thumbJointRestingOffsetDeg = 8f;
+        [Tooltip("Click in Play Mode while holding an open hand to calibrate thumb resting offsets.")]
+        [SerializeField] private bool calibrateOpenPoseNow = false;
 
         [Header("Test Mode (No Python Required)")]
         [Tooltip("Enable to curl/uncurl all fingers and wrist automatically in Play Mode.")]
@@ -189,12 +200,31 @@ namespace DigitalTwin.HandVisualizer
             }
 
             // Thumb
+            // In robot-hand-rigged.glb, Thumb_CMC -> Thumb_MCP extends along local -X:
+            //   - Rotating around X twists the thumb along its own axis (avoid).
+            //   - Rotating around +Y moves -X toward +Z (palmar opposition/flexion).
+            //   - Rotating around -Z moves -X toward +Y (adduction toward index); +Z abducts outward.
+            // Thumb_MCP and Thumb_IP extend along local +Y:
+            //   - Rotating around -Z (thumbFlexionSign = -1) moves +Y toward +X (curls into palm).
             ThumbAngles thumb = payload.fingers.thumb;
             if (thumb != null && (!ignoreInvalidFingers || thumb.valid))
             {
-                SetTargetEuler("Thumb_CMC", thumb.cmc_fe * thumbFlexionSign, 0f, thumb.cmc_aa * thumbAbductionSign);
-                SetTargetEuler("Thumb_MCP", 0f, 0f, thumb.mcp_fe * thumbFlexionSign);
-                SetTargetEuler("Thumb_IP", 0f, 0f, thumb.ip_fe * thumbFlexionSign);
+                if (calibrateOpenPoseNow)
+                {
+                    thumbCmcFeRestingOffsetDeg = Mathf.Clamp(thumb.cmc_fe, -30f, 60f);
+                    thumbCmcAaRestingOffsetDeg = Mathf.Clamp(thumb.cmc_aa, -70f, 10f);
+                    thumbJointRestingOffsetDeg = Mathf.Clamp((thumb.mcp_fe + thumb.ip_fe) * 0.5f, 0f, 30f);
+                    calibrateOpenPoseNow = false;
+                }
+
+                float cmcFe = Mathf.Clamp(thumb.cmc_fe - thumbCmcFeRestingOffsetDeg, -10f, 65f);
+                float cmcAa = Mathf.Clamp(thumb.cmc_aa - thumbCmcAaRestingOffsetDeg, -20f, 50f);
+                float mcpFe = Mathf.Clamp(thumb.mcp_fe - thumbJointRestingOffsetDeg, 0f, 80f);
+                float ipFe = Mathf.Clamp(thumb.ip_fe - thumbJointRestingOffsetDeg, 0f, 90f);
+
+                SetTargetEuler("Thumb_CMC", 0f, cmcFe * -thumbFlexionSign, -cmcAa * thumbAbductionSign);
+                SetTargetEuler("Thumb_MCP", 0f, 0f, mcpFe * thumbFlexionSign);
+                SetTargetEuler("Thumb_IP", 0f, 0f, ipFe * thumbFlexionSign);
             }
         }
 
@@ -213,7 +243,7 @@ namespace DigitalTwin.HandVisualizer
                 SetTargetEuler($"{prefix}_DIP", Mathf.Lerp(0f, 65f, t) * fingerFlexionSign, 0f, 0f);
             }
 
-            SetTargetEuler("Thumb_CMC", Mathf.Lerp(0f, 35f, t) * thumbFlexionSign, 0f, Mathf.Lerp(0f, 20f, t) * thumbAbductionSign);
+            SetTargetEuler("Thumb_CMC", 0f, Mathf.Lerp(0f, 35f, t) * -thumbFlexionSign, Mathf.Lerp(0f, -20f, t) * thumbAbductionSign);
             SetTargetEuler("Thumb_MCP", 0f, 0f, Mathf.Lerp(0f, 45f, t) * thumbFlexionSign);
             SetTargetEuler("Thumb_IP", 0f, 0f, Mathf.Lerp(0f, 60f, t) * thumbFlexionSign);
         }

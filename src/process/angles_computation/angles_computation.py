@@ -12,6 +12,9 @@ class AnglesComputation(Kinematics):
 
         self.fe_joints_dimension = self.dimension["flexion_extension"]
         self.aa_joints_dimension = self.dimension["abduction_adduction"]
+        self.thumb_pronation_deg = float(
+            self.hands_cfg["angles_computation"].get("thumb_pronation_deg", 45.0)
+        )
 
         self.fingers_name = self.hands_cfg["fingers_name"]
         self.frame_mapping = self.hands_cfg["frames_mapping"]
@@ -170,6 +173,14 @@ class AnglesComputation(Kinematics):
                 result[finger_name] = None
                 continue
 
+            if is_thumb:
+                pron_rad = np.deg2rad(self.thumb_pronation_deg)
+                hinge_axis = (
+                    np.cos(pron_rad) * R_child[:, 0] + np.sin(pron_rad) * R_child[:, 1]
+                )
+            else:
+                hinge_axis = R_child[:, 0]
+
             result[finger_name] = {}
 
             for joint_idx, joint in enumerate(joint_list, start=1):
@@ -187,7 +198,7 @@ class AnglesComputation(Kinematics):
                     fe_angle = self._compute_hinge_angle(
                         v_parent=pts[joint_idx] - pts[joint_idx - 1],
                         v_child=pts[joint_idx + 1] - pts[joint_idx],
-                        axis_dir=R_child[:, 0],
+                        axis_dir=hinge_axis,
                     )
                     if fe_angle is None:
                         result[finger_name][joint] = None
