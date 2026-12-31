@@ -21,6 +21,11 @@ class ForwardKinematics(Kinematics):
         self.thumb_joint_to_frame = {
             joint: frame for frame, joint in self.thumb_frame_mapping.items()
         }
+        self.thumb_pronation_deg = float(
+            self.hands_cfg.get("angles_computation", {}).get(
+                "thumb_pronation_deg", 45.0
+            )
+        )
 
     @staticmethod
     def _rot_x(theta_rad: float) -> np.ndarray:
@@ -42,6 +47,18 @@ class ForwardKinematics(Kinematics):
                 [c, 0.0, s],
                 [0.0, 1.0, 0.0],
                 [-s, 0.0, c],
+            ],
+            dtype=np.float64,
+        )
+
+    @staticmethod
+    def _rot_z(theta_rad: float) -> np.ndarray:
+        c, s = np.cos(theta_rad), np.sin(theta_rad)
+        return np.array(
+            [
+                [c, -s, 0.0],
+                [s, c, 0.0],
+                [0.0, 0.0, 1.0],
             ],
             dtype=np.float64,
         )
@@ -169,7 +186,11 @@ class ForwardKinematics(Kinematics):
 
             # Chuỗi biến đổi đồng nhất Cerveri Eq. (5)
             R_01 = R_base @ self._rot_x(theta_j1_fe) @ self._rot_y(theta_j1_aa)
-            R_02 = R_01 @ self._rot_x(theta_j2_fe)
+            if is_thumb:
+                R_pron = self._rot_z(np.deg2rad(self.thumb_pronation_deg))
+                R_02 = R_01 @ R_pron @ self._rot_x(theta_j2_fe)
+            else:
+                R_02 = R_01 @ self._rot_x(theta_j2_fe)
             R_03 = R_02 @ self._rot_x(theta_j3_fe)
 
             p_j1 = gt_pts[j1]

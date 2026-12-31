@@ -23,6 +23,7 @@ frames_mapping:
   distal: "dip"
 
 angles_computation:
+  thumb_pronation_deg: 45.0
   dimension:
     flexion_extension:
       - mcp

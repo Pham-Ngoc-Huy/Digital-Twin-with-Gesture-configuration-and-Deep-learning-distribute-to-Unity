@@ -457,10 +457,15 @@ MonoBehaviour:
   smoothSpeed: 18
   fingerFlexionSign: 1
   fingerAbductionSign: 1
-  thumbFlexionSign: 1
+  thumbFlexionSign: -1
   thumbAbductionSign: 1
+  fingerRestingOffsetDeg: 15
+  thumbCmcFeRestingOffsetDeg: 25
+  thumbCmcAaRestingOffsetDeg: -30
+  thumbJointRestingOffsetDeg: 8
+  calibrateOpenPoseNow: 0
   testSweepMode: 0
-  testSweepSpeed: 1.5
+  testSweepSpeed: 5
   isReceiving: 0
   lastTimestamp: 0
 --- !u!1001 &1907906226
