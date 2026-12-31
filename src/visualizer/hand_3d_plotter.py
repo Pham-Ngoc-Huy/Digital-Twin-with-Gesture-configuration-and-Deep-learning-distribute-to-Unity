@@ -17,12 +17,20 @@ class HandVisualizer3D(Visualizer):
         super().__init__(hands_cfg_path=hands_cfg_path)
         self.hands_cfg = CfgParse(path=self.hands_cfg_path).process()
 
+        vis_cfg = self.hands_cfg.get("visualizer_3d") or {}
+        self.enabled = bool(vis_cfg.get("enabled", True))
         self.fingers_name = self.hands_cfg.get(
             "fingers_name", ["index", "middle", "ring", "pinky"]
         )
 
-        self.update_every_n_frames = max(1, int(update_every_n_frames))
+        self.update_every_n_frames = max(
+            1, int(vis_cfg.get("update_every_n_frames", update_every_n_frames))
+        )
         self._frame_counter = 0
+        self.fig = None
+
+        if not self.enabled:
+            return
 
         plt.ion()
         self.fig = plt.figure(figsize=(7, 7))
@@ -124,7 +132,7 @@ class HandVisualizer3D(Visualizer):
         return None
 
     def update(self, state: dict | None):
-        if state is None:
+        if not self.enabled or state is None:
             return
 
         self._frame_counter += 1
@@ -202,4 +210,6 @@ class HandVisualizer3D(Visualizer):
         self.fig.canvas.flush_events()
 
     def close(self):
-        plt.close(self.fig)
+        if self.fig is not None:
+            plt.close(self.fig)
+            self.fig = None
