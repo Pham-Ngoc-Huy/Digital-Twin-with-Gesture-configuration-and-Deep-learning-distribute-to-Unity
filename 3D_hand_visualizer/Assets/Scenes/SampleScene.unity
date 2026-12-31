@@ -459,7 +459,10 @@ MonoBehaviour:
   fingerAbductionSign: 1
   thumbFlexionSign: -1
   thumbAbductionSign: 1
-  fingerRestingOffsetDeg: 15
+  thumbPronationSign: 1
+  fingerMcpRestingOffsetDeg: 15
+  fingerPipRestingOffsetDeg: 0
+  fingerDipRestingOffsetDeg: 0
   thumbCmcFeRestingOffsetDeg: 25
   thumbCmcAaRestingOffsetDeg: -30
   thumbJointRestingOffsetDeg: 8

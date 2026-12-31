@@ -5,6 +5,10 @@ assets:
   host: 127.0.0.1
   port: 5055
 
+visualizer_3d:
+  enabled: false
+  update_every_n_frames: 15
+
 fingers_name:
   - thumb
   - index

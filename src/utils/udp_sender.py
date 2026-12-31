@@ -13,6 +13,11 @@ class HandUDPSender(Utils):
         self.host = self.config_path["assets"]["host"]
         self.port = self.config_path["assets"]["port"]
         self.addr = (self.host, self.port)
+        self.thumb_pronation_deg = float(
+            (self.config_path.get("angles_computation") or {}).get(
+                "thumb_pronation_deg", 45.0
+            )
+        )
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.setblocking(False)
 
@@ -41,6 +46,7 @@ class HandUDPSender(Utils):
                     "cmc_aa": self._safe_float(cmc.get("abduction_adduction")),
                     "mcp_fe": self._safe_float(mcp.get("flexion_extension")),
                     "ip_fe": self._safe_float(ip.get("flexion_extension")),
+                    "pronation_deg": self._safe_float(self.thumb_pronation_deg),
                     "valid": bool(
                         cmc.get("is_valid")
                         and mcp.get("is_valid")

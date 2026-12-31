@@ -159,8 +159,8 @@ class PipeLine:
                     continue
 
                 if self._is_new_result():
-                    print("=" * 80)
-                    print(f"Frame-number: {frame_number}")
+                    # print("=" * 80)
+                    # print(f"Frame-number: {frame_number}")
 
                     states = self.process_frame(result)
                     state = states[0]
@@ -177,8 +177,8 @@ class PipeLine:
                             self.anthropometric_full_results
                         )
 
-                    print("-" * 80)
-                    self._log(result, states)
+                    # print("-" * 80)
+                    # self._log(result, states)
 
                 cv2.imshow(self.window_name, frame)
                 if cv2.waitKey(1) & 0xFF in (ord("q"), 27):

@@ -74,11 +74,13 @@ def test_udp_sender_format_payload_includes_all_fingers_and_sanitizes(sample_ang
     fingers = payload["fingers"]
     assert set(fingers) == {"thumb", "index", "middle", "pinky"}
 
+    cfg = OmegaConf.load(CFG_PATH)
     assert fingers["thumb"] == {
         "cmc_fe": 12.346,
         "cmc_aa": -4.568,
         "mcp_fe": 20.1,
         "ip_fe": 16.0,
+        "pronation_deg": float(cfg.angles_computation.thumb_pronation_deg),
         "valid": True,
     }
     assert fingers["index"] == {
