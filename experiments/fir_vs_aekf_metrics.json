@@ -1,0 +1,112 @@
+{
+  "config": {
+    "enabled": 1.0,
+    "dt": 0.0333,
+    "q_angle": 0.5,
+    "q_vel": 8.0,
+    "r_init": 9.0,
+    "alpha": 0.85,
+    "r_min": 0.5,
+    "r_max": 100.0,
+    "q_min": 0.001,
+    "q_max": 200.0,
+    "p_max": 500.0
+  },
+  "dt_s": 0.0333,
+  "scenarios": {
+    "stationary_hold": {
+      "title": "Stationary Hold (45\u00b0, \u03c3=3.5\u00b0)",
+      "raw": {
+        "rmse_deg": 3.815,
+        "jitter_std_deg": 3.813,
+        "jerk_rms": 433568.9,
+        "lag_ms": 0.0
+      },
+      "fir3": {
+        "rmse_deg": 2.525,
+        "jitter_std_deg": 2.523,
+        "jerk_rms": 120216.8,
+        "lag_ms": 0.0
+      },
+      "aekf": {
+        "rmse_deg": 2.481,
+        "jitter_std_deg": 2.471,
+        "jerk_rms": 113856.4,
+        "lag_ms": 0.0
+      },
+      "aekf_r_range": [8.56, 17.67],
+      "aekf_q_theta_range": [0.522, 3.962]
+    },
+    "fast_sweep": {
+      "title": "Fast Flexion/Extension Sweep (0.45 Hz)",
+      "raw": {
+        "rmse_deg": 2.498,
+        "jitter_std_deg": 2.449,
+        "jerk_rms": 313733.1,
+        "lag_ms": 0.0
+      },
+      "fir3": {
+        "rmse_deg": 2.839,
+        "jitter_std_deg": 2.818,
+        "jerk_rms": 78229.4,
+        "lag_ms": 33.3
+      },
+      "aekf": {
+        "rmse_deg": 2.043,
+        "jitter_std_deg": 2.007,
+        "jerk_rms": 105290.1,
+        "lag_ms": 0.0
+      },
+      "aekf_r_range": [8.05, 20.97],
+      "aekf_q_theta_range": [0.934, 10.828]
+    },
+    "spike_rejection": {
+      "title": "Hold + Transient Spikes",
+      "raw": {
+        "rmse_deg": 4.427,
+        "jitter_std_deg": 4.421,
+        "jerk_rms": 513830.3,
+        "lag_ms": 0.0
+      },
+      "fir3": {
+        "rmse_deg": 2.715,
+        "jitter_std_deg": 2.704,
+        "jerk_rms": 130074.4,
+        "lag_ms": 0.0
+      },
+      "aekf": {
+        "rmse_deg": 2.178,
+        "jitter_std_deg": 2.16,
+        "jerk_rms": 156962.4,
+        "lag_ms": 0.0
+      },
+      "aekf_r_range": [6.16, 25.74],
+      "aekf_q_theta_range": [0.502, 16.375]
+    },
+    "occlusion_dropout": {
+      "title": "Flexion + 10-Frame Occlusion",
+      "raw": {
+        "rmse_deg": 2.573,
+        "jitter_std_deg": 2.564,
+        "jerk_rms": 316934.7,
+        "lag_ms": 0.0
+      },
+      "fir3": {
+        "rmse_deg": 4.775,
+        "jitter_std_deg": 2.073,
+        "jerk_rms": 72856.1,
+        "lag_ms": 0.0,
+        "full_rmse_deg": 2.079
+      },
+      "aekf": {
+        "rmse_deg": 0.681,
+        "jitter_std_deg": 1.156,
+        "jerk_rms": 71003.4,
+        "lag_ms": 0.0,
+        "full_rmse_deg": 1.178
+      },
+      "aekf_r_range": [5.01, 18.56],
+      "aekf_q_theta_range": [0.5, 1.89]
+    }
+  }
+}

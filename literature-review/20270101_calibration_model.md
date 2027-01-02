@@ -5,6 +5,7 @@ Tổng hợp ngắn gọn các điểm đã sửa (ở đâu — sửa gì — t
 ---
 
 ## 1. Tách resting offset cho 4 ngón dài & mở rộng `calibrateOpenPoseNow`
+
 - **File**: `3D_hand_visualizer/Assets/Scripts/RobotHandUDPController.cs`
 - **Sửa gì**:
   - Tách `fingerRestingOffsetDeg` thành 3 biến riêng: `fingerMcpRestingOffsetDeg` (`15°`), `fingerPipRestingOffsetDeg` (`0°`), `fingerDipRestingOffsetDeg` (`0°`).
@@ -15,6 +16,7 @@ Tổng hợp ngắn gọn các điểm đã sửa (ở đâu — sửa gì — t
 ---
 
 ## 2. Đồng bộ `thumb_pronation_deg` từ `cfg.yaml` sang Unity
+
 - **Files**:
   - `src/utils/udp_sender.py`
   - `test/test_udp_sender.py`
@@ -28,6 +30,7 @@ Tổng hợp ngắn gọn các điểm đã sửa (ở đâu — sửa gì — t
 ---
 
 ## 3. Chống xuyên mesh ngón cái khi nắm đấm
+
 - **File**: `3D_hand_visualizer/Assets/Scripts/RobotHandUDPController.cs`
 - **Sửa gì**:
   - Thêm `preventThumbMeshClipping` (`true`) và `minThumbFistOppositionDeg` (`52°`).
@@ -38,6 +41,7 @@ Tổng hợp ngắn gọn các điểm đã sửa (ở đâu — sửa gì — t
 ---
 
 ## 4. Chỉnh tỷ lệ các đốt ngón dài trên model 3D `.glb`
+
 - **File**: `3D_hand_visualizer/Assets/Models/robot-hand-rigged.glb`
 - **Sửa gì**:
   - Điều chỉnh vị trí `PIP`/`DIP` và scale dọc trục xương cho `Proximal` / `Middle` của `Index`, `Middle`, `Ring`, `Pinky` theo tỷ lệ `62% : 38%` trên tổng `Proximal + Middle` (giữ nguyên tổng chiều dài ngón, tiết diện, material và tên 35 nodes / 17 meshes).
@@ -47,6 +51,7 @@ Tổng hợp ngắn gọn các điểm đã sửa (ở đâu — sửa gì — t
 ---
 
 ## 5. Xóa `RobotHandUDPController` bị trùng trong Scene Unity
+
 - **File**: `3D_hand_visualizer/Assets/Scenes/SampleScene.unity`
 - **Sửa gì**:
   - Xóa component `RobotHandUDPController` thứ hai (`&1406444041` gắn trên `Hand_Rigged` / `1406444039` đang bật `testSweepMode: 1`), chỉ giữ lại `&1052737059` trên `Wrist_Flexion`.
@@ -56,6 +61,7 @@ Tổng hợp ngắn gọn các điểm đã sửa (ở đâu — sửa gì — t
 ---
 
 ## 6. Bật/tắt `HandVisualizer3D` qua `cfg.yaml` & bỏ print mỗi frame
+
 - **Files**:
   - `src/process/config/cfg.yaml`
   - `src/visualizer/hand_3d_plotter.py`
