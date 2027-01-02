@@ -66,16 +66,16 @@ class ExtendKalmanFilter(Utils):
 
     def __init__(
         self,
-        dt: float = 1.0 / 30.0,
-        q_angle: float = 0.5,
-        q_vel: float = 8.0,
-        r_init: float = 9.0,
-        alpha: float = 0.85,
-        r_min: float = 0.5,
-        r_max: float = 100.0,
-        q_min: float = 1e-3,
-        q_max: float = 200.0,
-        p_max: float = 500.0,
+        dt: float,
+        q_angle: float,
+        q_vel: float,
+        r_init: float,
+        alpha: float,
+        r_min: float,
+        r_max: float,
+        q_min: float,
+        q_max: float,
+        p_max: float,
         rom_limits: tuple[float, float] | None = None,
     ):
         self.default_dt = float(dt)
@@ -97,7 +97,11 @@ class ExtendKalmanFilter(Utils):
         self.initialized = False
         self.last_innovation: float = 0.0
         self.last_residual: float = 0.0
+        self.last_nis: float = 0.0
+        self.innov_ema: float = 0.0
         self.last_gain: np.ndarray = np.zeros((2, 1), dtype=np.float64)
+        self.q_angle_base: float = float(q_angle)
+        self.q_vel_base: float = float(q_vel)
 
     def _state_transition(self, dt: float) -> np.ndarray:
         return np.array([[1.0, dt], [0.0, 1.0]], dtype=np.float64)
@@ -157,22 +161,72 @@ class ExtendKalmanFilter(Utils):
         I_KH = self.I - K @ self.H
         P_upd = I_KH @ P_pred @ I_KH.T + (K @ K.T) * self.R
 
-        # --- ADAPTIVE NOISE COVARIANCE UPDATE (Akhlaghi et al., 2017) ---
+        # --- DECOUPLED NIS-GATED ADAPTIVE Q/R UPDATE ---
+        # Separate persistent maneuver lag (same-sign innovations -> raise Q, freeze R)
+        # from zero-mean measurement noise (adapt R, relax Q toward quiet baseline).
         eps_k = z_val - float((self.H @ x_upd)[0, 0])  # post-fit residual
         hpht = float((self.H @ P_pred @ self.H.T)[0, 0])
-        r_est = eps_k * eps_k + hpht
-        self.R = float(
-            np.clip(
-                self.alpha * self.R + (1.0 - self.alpha) * r_est, self.r_min, self.r_max
-            )
-        )
+        nis = (d_k * d_k) / S
+        self.innov_ema = 0.65 * self.innov_ema + 0.35 * d_k
 
-        k_d = K * d_k
-        q_est = k_d @ k_d.T
-        q_new = self.alpha * self.Q + (1.0 - self.alpha) * q_est
-        # Keep Q diagonal-dominant and bounded for stability
-        self.Q[0, 0] = float(np.clip(q_new[0, 0], self.q_min, self.q_max))
-        self.Q[1, 1] = float(np.clip(q_new[1, 1], self.q_min, self.q_max))
+        # Single-frame spike: high NIS with small prior bias -> treat as outlier, raise R briefly
+        is_persistent_maneuver = abs(self.innov_ema) > max(2.2, 0.7 * math.sqrt(self.R))
+        is_spike = (nis > 9.0) and (not is_persistent_maneuver)
+
+        if is_persistent_maneuver:
+            # Fast flexion/extension: do NOT inflate R; expand Q so K tracks motion with low lag
+            scale = float(np.clip(1.0 + 0.35 * nis, 1.0, 4.0))
+            k_d = K * d_k
+            q_est = k_d @ k_d.T
+            q0 = max(float(self.Q[0, 0]) * scale * 0.5, float(q_est[0, 0]))
+            q1 = max(
+                float(self.Q[1, 1]) * scale,
+                float(q_est[1, 1]),
+                (abs(d_k) / max(step_dt, 1e-3)) ** 2 * 0.05,
+            )
+            self.Q[0, 0] = float(
+                np.clip(
+                    self.alpha * self.Q[0, 0] + (1.0 - self.alpha) * q0,
+                    self.q_min,
+                    self.q_max,
+                )
+            )
+            self.Q[1, 1] = float(
+                np.clip(
+                    self.alpha * self.Q[1, 1] + (1.0 - self.alpha) * q1,
+                    self.q_min,
+                    self.q_max,
+                )
+            )
+        elif is_spike:
+            # Isolated outlier spike: boost R quickly without destabilizing Q
+            r_est = eps_k * eps_k + hpht
+            self.R = float(np.clip(0.5 * self.R + 0.5 * r_est, self.r_min, self.r_max))
+        else:
+            # Stationary / zero-mean jitter: adapt R (Akhlaghi et al., 2017) and relax Q
+            r_est = eps_k * eps_k + hpht
+            self.R = float(
+                np.clip(
+                    self.alpha * self.R + (1.0 - self.alpha) * r_est,
+                    self.r_min,
+                    self.r_max,
+                )
+            )
+            self.Q[0, 0] = float(
+                np.clip(
+                    self.alpha * self.Q[0, 0] + (1.0 - self.alpha) * self.q_angle_base,
+                    self.q_min,
+                    self.q_max,
+                )
+            )
+            self.Q[1, 1] = float(
+                np.clip(
+                    self.alpha * self.Q[1, 1] + (1.0 - self.alpha) * self.q_vel_base,
+                    self.q_min,
+                    self.q_max,
+                )
+            )
+
         self.Q[0, 1] = 0.0
         self.Q[1, 0] = 0.0
 
@@ -180,6 +234,7 @@ class ExtendKalmanFilter(Utils):
         self.P = P_upd
         self.last_innovation = d_k
         self.last_residual = eps_k
+        self.last_nis = nis
         self.last_gain = K
         return float(self.x[0, 0])
 
@@ -199,18 +254,23 @@ class HandAngleAEKF(Utils):
         self.cfg = CfgParse(path=hands_cfg_path).process()
         kf_cfg = self.cfg.get("kalman_filter") or {}
         self.enabled = bool(kf_cfg.get("enabled", True))
-        self.default_dt = float(kf_cfg.get("dt", 1.0 / 30.0))
+        self.default_dt = float(kf_cfg.get("dt"))
 
-        self.q_angle = float(kf_cfg.get("q_angle", 0.5))
-        self.q_vel = float(kf_cfg.get("q_vel", 8.0))
-        self.r_init = float(kf_cfg.get("r_init", 9.0))
-        self.alpha = float(kf_cfg.get("alpha", 0.85))
-        self.r_min = float(kf_cfg.get("r_min", 0.5))
-        self.r_max = float(kf_cfg.get("r_max", 100.0))
+        self.q_angle = float(kf_cfg.get("q_angle"))
+        self.q_vel = float(kf_cfg.get("q_vel"))
+        self.r_init = float(kf_cfg.get("r_init"))
+        self.alpha = float(kf_cfg.get("alpha"))
+        self.r_min = float(kf_cfg.get("r_min"))
+        self.r_max = float(kf_cfg.get("r_max"))
+
+        self.q_min = float(kf_cfg["q_min"])
+        self.q_max = float(kf_cfg["q_max"])
+        self.p_max = float(kf_cfg["p_max"])
 
         func_cfg = (self.cfg.get("constraints") or {}).get(
             "functional_constraints"
         ) or {}
+
         self.rom_limits = func_cfg.get("rom_limits_deg") or {}
         self.fingers_name = self.cfg.get("fingers_name") or [
             "thumb",
@@ -239,6 +299,9 @@ class HandAngleAEKF(Utils):
             alpha=self.alpha,
             r_min=self.r_min,
             r_max=self.r_max,
+            q_min=self.q_min,
+            q_max=self.q_max,
+            p_max=self.p_max,
             rom_limits=self._rom_pair(rom_key),
         )
 

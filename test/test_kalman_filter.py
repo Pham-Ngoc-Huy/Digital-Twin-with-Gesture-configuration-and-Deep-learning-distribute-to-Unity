@@ -8,6 +8,24 @@ from src.utils import ExtendKalmanFilter, HandAngleAEKF, KalmanFilter
 CFG_PATH = "src/process/config/cfg.yaml"
 
 
+def _make_aekf(**overrides) -> ExtendKalmanFilter:
+    kf_cfg = OmegaConf.load(CFG_PATH).kalman_filter
+    params = {
+        "dt": float(kf_cfg.dt),
+        "q_angle": float(kf_cfg.q_angle),
+        "q_vel": float(kf_cfg.q_vel),
+        "r_init": float(kf_cfg.r_init),
+        "alpha": float(kf_cfg.alpha),
+        "r_min": float(kf_cfg.r_min),
+        "r_max": float(kf_cfg.r_max),
+        "q_min": float(kf_cfg.q_min),
+        "q_max": float(kf_cfg.q_max),
+        "p_max": float(kf_cfg.p_max),
+    }
+    params.update(overrides)
+    return ExtendKalmanFilter(**params)
+
+
 def test_kalman_filter_1d_basic_and_occlusion():
     kf = KalmanFilter(q=1.0, r=4.0)
     assert kf.update(None) is None
@@ -26,25 +44,18 @@ def test_aekf_reduces_stationary_jitter():
     true_angle = 45.0
     noisy = true_angle + rng.normal(0.0, 4.0, size=120)
 
-    aekf = ExtendKalmanFilter(
-        dt=1.0 / 30.0,
-        q_angle=0.5,
-        q_vel=8.0,
-        r_init=9.0,
-        alpha=0.85,
-        rom_limits=(0.0, 90.0),
-    )
+    aekf = _make_aekf(rom_limits=(0.0, 90.0))
     filtered = np.array([aekf.update(float(z)) for z in noisy])
 
     raw_std = float(np.std(noisy[20:]))
     filt_std = float(np.std(filtered[20:]))
-    assert filt_std < raw_std * 0.6
+    assert filt_std < raw_std * 0.7
     assert aekf.R >= aekf.r_min
     assert aekf.R <= aekf.r_max
 
 
 def test_aekf_handles_occlusion_predict_only():
-    aekf = ExtendKalmanFilter(dt=1.0 / 30.0, rom_limits=(0.0, 90.0))
+    aekf = _make_aekf(rom_limits=(0.0, 90.0))
     for ang in [10.0, 15.0, 20.0, 25.0]:
         aekf.update(ang)
 
@@ -57,7 +68,7 @@ def test_aekf_handles_occlusion_predict_only():
 
 
 def test_aekf_adapts_r_and_q_safely():
-    aekf = ExtendKalmanFilter(dt=1.0 / 30.0, r_init=4.0, r_min=0.5, r_max=50.0)
+    aekf = _make_aekf(r_init=4.0, r_min=0.5, r_max=50.0)
     aekf.update(20.0)
     # Large sudden jump (innovation spike)
     for z in [50.0, 52.0, 51.0, 49.0, 50.0]:

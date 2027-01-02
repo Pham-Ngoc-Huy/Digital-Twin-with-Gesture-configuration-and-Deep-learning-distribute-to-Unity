@@ -6,8 +6,8 @@ assets:
   port: 5055
 
 visualizer_3d:
-  enabled: false
-  update_every_n_frames: 15
+  enabled: true
+  update_every_n_frames: 2
 
 fingers_name:
   - thumb
@@ -61,6 +61,10 @@ kalman_filter:
   r_min: 0.5
   # Upper bound on R to prevent excessive lag after transient outliers/spikes.
   r_max: 100.0
+  # Lower/upper bounds on process noise Q and covariance P for numerical stability.
+  q_min: 0.001
+  q_max: 200.0
+  p_max: 500.0
 
 constraints:
   geometrical_constraints:

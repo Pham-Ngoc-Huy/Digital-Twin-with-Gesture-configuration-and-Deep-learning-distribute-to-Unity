@@ -1,0 +1,17 @@
+device: "auto"
+model:
+  in_dim: 35 # 16 pipeline angles + 15 foreshortening ratios + 4 hand orient/etc.
+  hidden_dim: 64
+  out_dim: 16 # residual delta_theta for all joint DoFs
+
+loss_weights:
+  angle: 1.0
+  coupling: 0.1667 # DIP = (2/3) * PIP (Cerveri 2007)
+  rom: 0.1 # Soft RoM boundary penalty
+  fk: 0.0 # Enable once 2D FK projection loss is plugged in
+  smooth: 0.05 # Temporal smoothness (when training on sequences)
+
+training:
+  lr: 1e-3
+  batch_size: 64
+  epochs: 100
